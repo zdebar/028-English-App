@@ -3,14 +3,7 @@ import { resolve } from 'node:path';
 import { runInThisContext } from 'node:vm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const indexHtml = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
-const bootstrapScript = indexHtml.match(
-  /<script data-theme-bootstrap>([\s\S]*?)<\/script>/,
-)?.[1] ?? '';
-
-if (!bootstrapScript) {
-  throw new Error('Theme bootstrap script was not found in index.html');
-}
+const bootstrapScript = readFileSync(resolve(process.cwd(), 'public/theme-bootstrap.js'), 'utf8');
 
 function runThemeBootstrap() {
   runInThisContext(bootstrapScript);
