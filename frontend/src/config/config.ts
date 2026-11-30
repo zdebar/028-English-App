@@ -24,6 +24,7 @@ const config = {
   srs: {
     // Spaced Repetition System configuration
     intervals: [
+      0,
       10 * 60,
       24 * 60 * 60,
       3 * 24 * 60 * 60,

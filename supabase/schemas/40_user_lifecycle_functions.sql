@@ -2,7 +2,7 @@ CREATE OR REPLACE FUNCTION public.hard_delete_user()
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_catalog
+SET search_path = ''
 AS $$
 DECLARE
   v_user_id UUID := auth.uid();
