@@ -356,14 +356,16 @@ function applyPendingChanges(userId: string): void {
 function applyChanges(changes: AppDataChanges): void {
   dataManagerStore.setState((state) => {
     const snapshot = applyChangesToSnapshot(state, changes, state.userId ?? '');
+    const clock = getClock();
     const nextState = {
       ...state,
       ...snapshot,
+      ...clock,
       ...getDerivedData(snapshot, state.userId ?? ''),
     };
     return {
       ...nextState,
-      dataPackages: updateCachedPackages(state.dataPackages, nextState, changes),
+      dataPackages: updateCachedPackages(state.dataPackages, nextState, changes, true, state.localDate),
     };
   });
   scheduleClockUpdate();
