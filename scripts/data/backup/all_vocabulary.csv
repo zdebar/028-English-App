@@ -18017,6 +18017,3 @@ rank,word,cefr
 17998,cookout,C2
 17999,cacophony,C2
 18000,mnemonic,C2
-#,Lingvoberry — learn a language by reading: https://lingvoberry.com/wordlist/en/c2,
-#,"Counted from wordfreq (Apache-2.0, github.com/rspeer/wordfreq) and FrequencyWords (OpenSubtitles 2018, Hermit Dave, CC BY-SA 4.0, github.com/hermitdave/FrequencyWords) — a word is here only if it is common in both. This list is offered under the same CC BY-SA 4.0: creativecommons.org/licenses/by-sa/4.0/ The CEFR band on each word is from the CEFR-J Wordlist (version 1.5, compiled by Yukio Tono, Tokyo University of Foreign Studies, cefr-j.org), extended to C1 and C2 by the Octanove Vocabulary Profile (CC BY-SA 4.0, github.com/openlanguageprofiles/olp-en-cefrj). A word the reference does not list keeps the band its frequency puts it in.",
-#,"English C2 word list by Lingvoberry (https://lingvoberry.com/wordlist/en/c2) — CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0/",

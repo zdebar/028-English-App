@@ -25,6 +25,10 @@ These are preparation-file fields, not a complete database import format. Topic,
 
 Matching ignores surrounding whitespace and letter case. When a source CSV has a Czech column, rows match by Czech-English pair; otherwise matching uses English text.
 
+## Translation template
+
+Run **python scripts/create_translation_template.py** from the repository root to create **scripts/data/backup/all_vocabulary_translation_template.csv**. The output contains the source `english` values and empty `czech` and `czech_description` columns.
+
 Other files under **scripts/data/backup/** and **scripts/data/temp/** are working or backup data. They are not read by the preparation or marking commands.
 
 ## Requirements and related tools
