@@ -1,0 +1,13 @@
+{
+  "ignoreWorkspaces": ["."],
+  "workspaces": {
+    "frontend": {
+      "entry": [
+        "src/main.tsx",
+        "public/theme-bootstrap.js",
+        "public/service-worker.js"
+      ],
+      "project": ["**/*.{js,mjs,cjs,jsx,ts,cts,mts,tsx}"]
+    }
+  }
+}
