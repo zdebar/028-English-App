@@ -224,10 +224,6 @@ function SelectAllWordsCheckbox({
   );
 }
 
-function hasItemAudio(item: UserItemLocal): boolean {
-  return Boolean(item.audio?.trim());
-}
-
 function PronunciationGroupItems({
   items,
   selectionStorageKey,
@@ -248,20 +244,23 @@ function PronunciationGroupItems({
     EMPTY_SELECTED_ITEM_IDS,
   );
   const selectedItemIdSet = useMemo(() => new Set(selectedItemIds), [selectedItemIds]);
-  const selectableItems = useMemo(() => items.filter(hasItemAudio), [items]);
-  const selectedItems = selectableItems.filter((item) => selectedItemIdSet.has(item.item_id));
-  const allItemsSelected = selectableItems.length > 0 &&
-    selectedItems.length === selectableItems.length;
-  const someItemsSelected = selectedItems.length > 0 && !allItemsSelected;
+  const playableItems = useMemo(
+    () => items.filter((item) => isAudioPlayable(item.audio, isAudioReady)),
+    [isAudioReady, items],
+  );
+  const selectedPlayableItems = playableItems.filter((item) => selectedItemIdSet.has(item.item_id));
+  const allItemsSelected = playableItems.length > 0 &&
+    selectedPlayableItems.length === playableItems.length;
+  const someItemsSelected = selectedPlayableItems.length > 0 && !allItemsSelected;
 
   useEffect(() => {
-    const availableIds = new Set(selectableItems.map((item) => item.item_id));
+    const existingIds = new Set(items.map((item) => item.item_id));
     setSelectedItemIds((previousIds) => {
-      const validIds = [...previousIds].filter((itemId) => availableIds.has(itemId));
+      const validIds = previousIds.filter((itemId) => existingIds.has(itemId));
       if (validIds.length === previousIds.length) return previousIds;
       return validIds;
     });
-  }, [selectableItems, setSelectedItemIds]);
+  }, [items, setSelectedItemIds]);
 
   useEffect(
     () => () => stopAudio(),
@@ -270,7 +269,14 @@ function PronunciationGroupItems({
 
   const toggleAllItems = (checked: boolean) => {
     stopAudio();
-    setSelectedItemIds(checked ? selectableItems.map((item) => item.item_id) : []);
+    setSelectedItemIds((previousIds) => {
+      const nextIds = new Set(previousIds);
+      for (const item of playableItems) {
+        if (checked) nextIds.add(item.item_id);
+        else nextIds.delete(item.item_id);
+      }
+      return [...nextIds];
+    });
   };
 
   const toggleItem = (itemId: number, checked: boolean) => {
@@ -298,8 +304,8 @@ function PronunciationGroupItems({
         />
         <div className="relative">
           <RandomPronunciationPractice
-            items={selectedItems}
-            initialLabel={`${TEXTS.playSelectedRandomly} (${selectedItems.length})`}
+            items={selectedPlayableItems}
+            initialLabel={`${TEXTS.playSelectedRandomly} (${selectedPlayableItems.length})`}
             minimumPlayableItems={2}
             reserveTrailingSpace
             isAudioReady={isAudioReady}
@@ -309,7 +315,7 @@ function PronunciationGroupItems({
           <SelectAllWordsCheckbox
             checked={allItemsSelected}
             indeterminate={someItemsSelected}
-            disabled={selectableItems.length === 0}
+            disabled={playableItems.length === 0}
             onChange={toggleAllItems}
           />
         </div>
@@ -328,9 +334,9 @@ function PronunciationGroupItems({
           <input
             type="checkbox"
             checked={selectedItemIdSet.has(item.item_id)}
-            disabled={!hasItemAudio(item)}
-            aria-label={`${TEXTS.selectPronunciationWord}: ${item.czech}`}
-            title={`${TEXTS.selectPronunciationWord}: ${item.czech}`}
+            disabled={!isAudioPlayable(item.audio, isAudioReady)}
+            aria-label={getPronunciationSelectionLabel(item, isAudioReady)}
+            title={getPronunciationSelectionLabel(item, isAudioReady)}
             className="color-info absolute top-1/2 right-3 z-10 size-5 -translate-y-1/2 cursor-pointer disabled:cursor-default"
             style={{ accentColor: 'currentColor' }}
             onChange={(event) => toggleItem(item.item_id, event.target.checked)}
@@ -339,6 +345,15 @@ function PronunciationGroupItems({
       />
     </div>
   );
+}
+
+function getPronunciationSelectionLabel(
+  item: UserItemLocal,
+  isAudioReady: (audio: string) => boolean | null,
+): string {
+  const label = `${TEXTS.selectPronunciationWord}: ${item.czech}`;
+  if (isAudioPlayable(item.audio, isAudioReady)) return label;
+  return `${label} (${TEXTS.noAudio})`;
 }
 
 function redirectToPronunciationGroups(navigate: ReturnType<typeof useNavigate>): void {

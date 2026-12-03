@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   overviewLoading: false,
   overviewError: null as Error | null,
   detailData: null as any,
+  unavailableAudio: [] as string[],
 }));
 
 vi.mock('react-router-dom', () => ({
@@ -47,7 +48,7 @@ vi.mock('@/features/audio/use-audio-manager', () => ({
   useAudioManager: () => ({
     playAudio: mocks.playAudio,
     stopAudio: mocks.stopAudio,
-    isAudioReady: () => true,
+    isAudioReady: (audio: string) => !mocks.unavailableAudio.includes(audio),
     loading: false,
   }),
 }));
@@ -103,6 +104,8 @@ describe('Pronunciation overview screens', () => {
     mocks.overviewLoading = false;
     mocks.overviewError = null;
     mocks.detailData = null;
+    mocks.unavailableAudio = [];
+    localStorage.clear();
     mocks.playAudio.mockResolvedValue(null);
   });
 
@@ -177,5 +180,74 @@ describe('Pronunciation overview screens', () => {
     fireEvent.click(screen.getByTitle(/mæn/));
     await waitFor(() => expect(mocks.playAudio).toHaveBeenCalledWith('man.opus'));
 
+  });
+
+  it('keeps unavailable audio selected but excludes it from random playback', async () => {
+    localStorage.setItem(
+      'pronunciation_group_selected_words_u1_1',
+      JSON.stringify([1, 2, 3]),
+    );
+    mocks.unavailableAudio = ['men.opus'];
+    mocks.detailData = {
+      group: { id: 1, name: '/æ/ × /e/' },
+      items: [
+        { item_id: 1, czech: 'muž', english: 'man', pronunciation: 'mæn', audio: 'man.opus' },
+        { item_id: 2, czech: 'muži', english: 'men', pronunciation: 'men', audio: 'men.opus' },
+        { item_id: 3, czech: 'plechovka', english: 'can', pronunciation: 'kæn', audio: 'can.opus' },
+      ],
+    };
+
+    render(<PronunciationGroupDetail />);
+
+    const unavailableCheckbox = screen.getByRole('checkbox', {
+      name: 'Select word: muži (No audio)',
+    }) as HTMLInputElement;
+    expect(unavailableCheckbox.disabled).toBe(true);
+    expect(unavailableCheckbox.checked).toBe(true);
+
+    const playSelectedButton = screen.getByRole('button', {
+      name: 'Play selected randomly (2)',
+    }) as HTMLButtonElement;
+    expect(playSelectedButton.disabled).toBe(false);
+
+    fireEvent.click(playSelectedButton);
+
+    await waitFor(() => {
+      const playedAudio = mocks.playAudio.mock.calls.at(-1)?.[0];
+      expect(['man.opus', 'can.opus']).toContain(playedAudio);
+    });
+  });
+
+  it('preserves selected items without an audio file when selecting all playable items', () => {
+    localStorage.setItem(
+      'pronunciation_group_selected_words_u1_1',
+      JSON.stringify([1]),
+    );
+    mocks.detailData = {
+      group: { id: 1, name: '/æ/ × /e/' },
+      items: [
+        { item_id: 1, czech: 'muž', english: 'man', pronunciation: 'mæn', audio: null },
+        { item_id: 2, czech: 'muži', english: 'men', pronunciation: 'men', audio: 'men.opus' },
+      ],
+    };
+
+    render(<PronunciationGroupDetail />);
+
+    const selectAllCheckbox = screen.getByRole('checkbox', {
+      name: 'Select all words',
+    }) as HTMLInputElement;
+    fireEvent.click(selectAllCheckbox);
+
+    const unavailableCheckbox = screen.getByRole('checkbox', {
+      name: 'Select word: muž (No audio)',
+    }) as HTMLInputElement;
+    const playableCheckbox = screen.getByRole('checkbox', {
+      name: 'Select word: muži',
+    }) as HTMLInputElement;
+
+    expect(unavailableCheckbox.disabled).toBe(true);
+    expect(unavailableCheckbox.checked).toBe(true);
+    expect(playableCheckbox.checked).toBe(true);
+    expect(screen.getByRole('button', { name: 'Play selected randomly (1)' })).toBeTruthy();
   });
 });
