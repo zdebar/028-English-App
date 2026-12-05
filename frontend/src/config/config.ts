@@ -23,6 +23,7 @@ const config = {
 
   srs: {
     // Spaced Repetition System configuration
+    initialTrainingProgress: 1,
     intervals: [
       0,
       10 * 60,

@@ -184,8 +184,9 @@ function setProgress(
 }
 
 function initializeProgress(target: Partial<UserItemLocal>): void {
-  target.progress_cz_to_en = 0;
-  target.next_at_cz_to_en = getNextAt(0);
+  const initialProgress = config.srs.initialTrainingProgress;
+  target.progress_cz_to_en = initialProgress;
+  target.next_at_cz_to_en = getNextAt(initialProgress);
   target.mastered_at_cz_to_en = NULL_DATE;
 }
 
