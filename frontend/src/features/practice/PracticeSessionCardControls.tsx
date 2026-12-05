@@ -247,13 +247,6 @@ function DefaultPracticeControls({
 }) {
   return (
     <>
-      <MasterItemButton
-        onConfirm={() => {
-          lockHintUntilRelease();
-          return completeCurrent?.();
-        }}
-        disabled={completeDisabled || !completeCurrent || controlsLocked}
-      />
       <RepeatButton
         onClick={() => {
           void nextRepeat();
@@ -265,6 +258,13 @@ function DefaultPracticeControls({
           void nextKnown?.();
         }}
         disabled={controlsLocked}
+      />
+      <MasterItemButton
+        onConfirm={() => {
+          lockHintUntilRelease();
+          return completeCurrent?.();
+        }}
+        disabled={completeDisabled || !completeCurrent || controlsLocked}
       />
     </>
   );
