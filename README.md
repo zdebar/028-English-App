@@ -91,7 +91,7 @@ The route constants are maintained in **frontend/src/config/routes.config.ts**.
 
 ## Local environment
 
-Create **frontend/.env.local** with **VITE_SUPABASE_URL** and **VITE_SUPABASE_PUBLISHABLE_KEY** for the Supabase project. Local Supabase settings are in **supabase/config.toml**. Manual account linking is enabled locally; hosted projects must enable **Allow manual linking** in Supabase Authentication settings for guest-account conversion.
+Create **frontend/.env.local** with **VITE_SUPABASE_URL** and **VITE_SUPABASE_PUBLISHABLE_KEY** for the Supabase project. Local Supabase settings are in **supabase/config.toml**; the local Auth access-token lifetime is set to **1 day** (`auth.jwt_expiry = 86400`). Manual account linking is enabled locally; hosted projects must enable **Allow manual linking** in Supabase Authentication settings for guest-account conversion. Check the hosted project's Authentication settings separately because they may differ from the local CLI configuration.
 
 ## PWA assets
 
