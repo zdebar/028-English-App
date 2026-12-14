@@ -81,7 +81,7 @@ function RelatedPronunciationSounds({
     <div className="mt-1 flex flex-col gap-1">
       {sounds.map((sound) => (
         <div key={sound.id} className="flex flex-col gap-1">
-          <div className="h-input border-disabled-light text-light dark:border-disabled-dark dark:text-dark flex w-full items-center justify-center border border-dashed text-center">
+          <div className="h-input text-light dark:text-dark flex w-full items-center justify-center text-center">
             {sound.name}
           </div>
           {sound.note && (

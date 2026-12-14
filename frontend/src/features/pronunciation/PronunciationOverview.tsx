@@ -18,7 +18,7 @@ const CONTRAST_CLASS_PRESENTATION: readonly ContrastClassPresentation[] = [
 ];
 
 const CATEGORY_HEADING_CLASS_NAME =
-  'h-input border-disabled-light text-light dark:border-disabled-dark dark:text-dark flex w-full items-center justify-start border border-dashed px-4 text-left';
+  'h-input text-light dark:text-dark flex w-full items-center justify-start px-4 text-left';
 
 export default function PronunciationOverview() {
   const userId = useAuthStore((state) => state.userId);
