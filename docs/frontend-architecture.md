@@ -18,6 +18,12 @@ The PWA lifecycle in **frontend/src/features/pwa/pwa-lifecycle.ts** requests per
 | **useThemeLoader** | Loads and applies the user or guest theme. |
 | App shell | Renders navigation, route outlet, toast container, overlay, and identity-link modal. |
 
+## Authentication and sessions
+
+The Supabase client restores the browser session and refreshes access tokens automatically. The local Supabase CLI configuration sets `auth.jwt_expiry` to **86,400 seconds (1 day)** in **supabase/config.toml**. This is the access-token lifetime; refresh tokens are used to obtain a replacement access token as it nears expiry.
+
+The hosted Supabase project's JWT expiry is managed in its Authentication settings and may differ from the local CLI value. Confirm that setting separately when documenting or changing production behavior.
+
 ## Routes and data
 
 Paths are declared in **frontend/src/config/routes.config.ts** and wired in **frontend/src/router.tsx**. **frontend/src/routing/route-loaders.ts** handles auth checks, invalid detail IDs, and redirect behavior. **frontend/src/routing/route-data.ts** ensures the corresponding package in the data manager.

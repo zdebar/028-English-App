@@ -10,7 +10,7 @@ import type { PracticeAvailabilityData } from '@/database/state/data-types';
 import type { ReviewDirection, ReviewKind } from '@/types/practice.types';
 
 const REVIEW_SECTION_LABEL_CLASS_NAME =
-  'h-input border-disabled-light text-light dark:border-disabled-dark dark:text-dark flex w-full items-center justify-start border border-dashed px-4 text-left font-normal';
+  'h-input text-light dark:text-dark flex w-full items-center justify-start px-4 text-left font-normal';
 
 type ReviewSectionProps = Readonly<{ reviewKind: ReviewKind }>;
 
