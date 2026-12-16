@@ -288,7 +288,6 @@ function getAccountScopedChanges(
 
   const sharedChanges: AppDataChanges = {
     levels: changes.levels,
-    lessons: changes.lessons,
     notes: changes.notes,
     groups: changes.groups,
     group_items: changes.group_items,
@@ -315,10 +314,9 @@ function ensureChangeChannel(): void {
 
 // -- Snapshot bootstrap and derived updates --
 async function loadSnapshot(userId: string): Promise<AppDataSnapshot> {
-  const [levels, lessons, notes, groups, groupItems, groupRelations, userItems, userLessons] =
+  const [levels, notes, groups, groupItems, groupRelations, userItems, userLessons] =
     await Promise.all([
       db.levels.toArray(),
-      db.lessons.toArray(),
       db.notes.toArray(),
       db.groups.toArray(),
       db.group_items.toArray(),
@@ -329,7 +327,6 @@ async function loadSnapshot(userId: string): Promise<AppDataSnapshot> {
 
   return {
     levels,
-    lessons,
     notes,
     groups,
     group_items: groupItems,
@@ -378,7 +375,6 @@ function applyChangesToSnapshot(
 ): AppDataSnapshot {
   return {
     levels: patchRows(state.levels, changes.levels, (row) => row.id),
-    lessons: patchRows(state.lessons, changes.lessons, (row) => row.id),
     notes: patchRows(state.notes, changes.notes, (row) => row.id),
     groups: patchRows(state.groups, changes.groups, (row) => row.id),
     group_items: patchRows(state.group_items, changes.group_items, (row) => row.id),
@@ -517,7 +513,6 @@ function patchRows<Row, Key>(
 function mergeChanges(left: AppDataChanges, right: AppDataChanges): AppDataChanges {
   return {
     levels: mergeTableChanges(left.levels, right.levels, (row) => row.id),
-    lessons: mergeTableChanges(left.lessons, right.lessons, (row) => row.id),
     notes: mergeTableChanges(left.notes, right.notes, (row) => row.id),
     groups: mergeTableChanges(left.groups, right.groups, (row) => row.id),
     group_items: mergeTableChanges(left.group_items, right.group_items, (row) => row.id),
@@ -545,8 +540,8 @@ function mergeTableChanges<Row, Key>(
   };
 }
 
-function getUserLessonKey(row: { user_id: string; lesson_id: number; started_at: string }): string {
-  return `${row.user_id}:${row.lesson_id}:${row.started_at}`;
+function getUserLessonKey(row: { user_id: string; id: number }): string {
+  return `${row.user_id}:${row.id}`;
 }
 
 function createSourceId(): string {

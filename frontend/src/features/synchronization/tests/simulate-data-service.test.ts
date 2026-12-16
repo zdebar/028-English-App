@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   getItemCandidates: vi.fn(),
   simulateItems: vi.fn(),
   getUserLessons: vi.fn(),
-  addUserLessons: vi.fn(),
+  updateUserLessons: vi.fn(),
   publishDataChanges: vi.fn(),
 }));
 
@@ -15,9 +15,8 @@ vi.mock('@/database/models/db', () => ({
     user_lessons: {
       name: 'user_lessons',
       where: () => ({ equals: () => ({ toArray: (...args: unknown[]) => mocks.getUserLessons(...args) }) }),
-      bulkAdd: (...args: unknown[]) => mocks.addUserLessons(...args),
+      bulkPut: (...args: unknown[]) => mocks.updateUserLessons(...args),
     },
-    lessons: { name: 'lessons' },
     levels: { name: 'levels' },
     transaction: (...args: unknown[]) => mocks.transaction(...args),
   },
@@ -45,7 +44,11 @@ describe('simulateUserProgress', () => {
     });
     mocks.getItemCandidates.mockResolvedValue([{ item_id: 1, lesson_id: 10 }]);
     mocks.simulateItems.mockResolvedValue({ count: 400, items: [{ item_id: 1, lesson_id: 10 }] });
-    mocks.getUserLessons.mockResolvedValue([]);
+    mocks.getUserLessons.mockResolvedValue([{
+      user_id: 'u1', id: 10, name: 'Lesson', note: null, level_id: 1, group_id: null,
+      sort_order: 1, deleted_at: null, started_at: '9999-12-31T23:59:59+00:00',
+      completed_at: null, updated_at: '2026-07-01T00:00:00.000Z',
+    }]);
   });
 
   it('updates items atomically', async () => {
@@ -57,7 +60,6 @@ describe('simulateUserProgress', () => {
       'rw',
       expect.objectContaining({ name: 'user_items' }),
       expect.objectContaining({ name: 'user_lessons' }),
-      expect.objectContaining({ name: 'lessons' }),
       expect.objectContaining({ name: 'levels' }),
       expect.any(Function),
     );
@@ -66,10 +68,16 @@ describe('simulateUserProgress', () => {
       [{ item_id: 1, lesson_id: 10 }],
       '2026-07-17T12:00:00.000Z',
     );
-    expect(mocks.addUserLessons).toHaveBeenCalledWith([
+    expect(mocks.updateUserLessons).toHaveBeenCalledWith([
       {
         user_id: 'u1',
-        lesson_id: 10,
+        id: 10,
+        name: 'Lesson',
+        note: null,
+        level_id: 1,
+        group_id: null,
+        sort_order: 1,
+        deleted_at: null,
         started_at: '2026-07-17T12:00:00.000Z',
         completed_at: null,
         updated_at: '2026-07-17T12:00:00.000Z',
@@ -80,7 +88,13 @@ describe('simulateUserProgress', () => {
       user_lessons: {
         upserted: [{
           user_id: 'u1',
-          lesson_id: 10,
+          id: 10,
+          name: 'Lesson',
+          note: null,
+          level_id: 1,
+          group_id: null,
+          sort_order: 1,
+          deleted_at: null,
           started_at: '2026-07-17T12:00:00.000Z',
           completed_at: null,
           updated_at: '2026-07-17T12:00:00.000Z',

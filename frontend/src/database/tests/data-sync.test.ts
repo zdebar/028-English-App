@@ -10,7 +10,6 @@ const mocks = vi.hoisted(() => ({
   groupItemsSyncFromRemote: vi.fn(),
   groupRelationsSyncFromRemote: vi.fn(),
   levelsSyncFromRemote: vi.fn(),
-  lessonsSyncFromRemote: vi.fn(),
   notesSyncFromRemote: vi.fn(),
   audioSyncFromRemote: vi.fn(),
   getSession: vi.fn(),
@@ -68,12 +67,6 @@ vi.mock('@/database/models/levels', () => ({
   },
 }));
 
-vi.mock('@/database/models/lessons', () => ({
-  default: {
-    syncFromRemote: (...args: unknown[]) => mocks.lessonsSyncFromRemote(...args),
-  },
-}));
-
 vi.mock('@/database/models/notes', () => ({
   default: { syncFromRemote: (...args: unknown[]) => mocks.notesSyncFromRemote(...args) },
 }));
@@ -112,7 +105,7 @@ describe('data synchronization', () => {
     vi.clearAllMocks();
 
     mocks.initDbMappings.mockResolvedValue(undefined);
-    mocks.summarizeSettledResults.mockReturnValue({ total: 8, success: 8, failed: 0 });
+    mocks.summarizeSettledResults.mockReturnValue({ total: 7, success: 7, failed: 0 });
 
     const noChanges = { count: 0, changes: {} };
     mocks.userItemSyncFromRemote.mockResolvedValue(noChanges);
@@ -121,7 +114,6 @@ describe('data synchronization', () => {
     mocks.groupItemsSyncFromRemote.mockResolvedValue(noChanges);
     mocks.groupRelationsSyncFromRemote.mockResolvedValue(noChanges);
     mocks.levelsSyncFromRemote.mockResolvedValue(noChanges);
-    mocks.lessonsSyncFromRemote.mockResolvedValue(noChanges);
     mocks.notesSyncFromRemote.mockResolvedValue(noChanges);
     mocks.audioSyncFromRemote.mockResolvedValue(undefined);
     mocks.getSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } }, error: null });
@@ -140,11 +132,10 @@ describe('data synchronization', () => {
     expect(mocks.groupItemsSyncFromRemote).toHaveBeenCalledWith();
     expect(mocks.groupRelationsSyncFromRemote).toHaveBeenCalledWith();
     expect(mocks.levelsSyncFromRemote).toHaveBeenCalledWith();
-    expect(mocks.lessonsSyncFromRemote).toHaveBeenCalledWith();
   });
 
   it('dataSync throws when user sync reports rejected results', async () => {
-    mocks.summarizeSettledResults.mockReturnValueOnce({ total: 8, success: 7, failed: 1 });
+    mocks.summarizeSettledResults.mockReturnValueOnce({ total: 7, success: 6, failed: 1 });
 
     await expect(dataSync('u1')).rejects.toThrow('Data synchronization error');
   });
@@ -153,7 +144,7 @@ describe('data synchronization', () => {
     const groupChanges = { groups: { upserted: [{ id: 4, name: 'Group' }], deleted: [5] } };
     mocks.groupsSyncFromRemote.mockResolvedValueOnce({ count: 1, changes: groupChanges });
     mocks.notesSyncFromRemote.mockRejectedValueOnce(new Error('notes sync failed'));
-    mocks.summarizeSettledResults.mockReturnValueOnce({ total: 8, success: 7, failed: 1 });
+    mocks.summarizeSettledResults.mockReturnValueOnce({ total: 7, success: 6, failed: 1 });
 
     await expect(dataSync('u1')).rejects.toThrow('Data synchronization error');
 

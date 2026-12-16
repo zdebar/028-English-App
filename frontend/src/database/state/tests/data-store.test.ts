@@ -8,7 +8,6 @@ import { usePracticeAvailabilityBoundary } from '@/features/practice/hooks/use-p
 const mocks = vi.hoisted(() => ({
   rows: {
     levels: [] as unknown[],
-    lessons: [] as unknown[],
     notes: [] as unknown[],
     groups: [] as unknown[],
     group_items: [] as unknown[],
@@ -34,7 +33,6 @@ vi.mock('@/database/models/db', () => {
   return {
     db: {
       levels: table('levels'),
-      lessons: table('lessons'),
       notes: table('notes'),
       groups: table('groups'),
       group_items: table('group_items'),
@@ -86,7 +84,10 @@ describe('central data manager', () => {
   it('loads shared tables and only the active account rows', async () => {
     mocks.rows.levels.push({ id: 1 });
     mocks.rows.user_items.push({ item_id: 1, user_id: 'u1' }, { item_id: 2, user_id: 'u2' });
-    mocks.rows.user_lessons.push({ user_id: 'u1', lesson_id: 1 }, { user_id: 'u2', lesson_id: 2 });
+    mocks.rows.user_lessons.push(
+      { user_id: 'u1', id: 1, started_at: config.database.nullReplacementDate },
+      { user_id: 'u2', id: 2, started_at: config.database.nullReplacementDate },
+    );
 
     await initializeDataManager('u1');
 
@@ -95,7 +96,7 @@ describe('central data manager', () => {
       status: 'ready',
       levels: [{ id: 1 }],
       user_items: [{ item_id: 1, user_id: 'u1' }],
-      user_lessons: [{ user_id: 'u1', lesson_id: 1 }],
+      user_lessons: [{ user_id: 'u1', id: 1, started_at: config.database.nullReplacementDate }],
     });
   });
 
@@ -140,7 +141,19 @@ describe('central data manager', () => {
 
     publishDataChanges('u1', {
       user_lessons: {
-        upserted: [{ user_id: 'u1', lesson_id: 1, started_at: '2026-02-01T00:00:00.000Z' }],
+        upserted: [{
+          user_id: 'u1',
+          id: 1,
+          name: 'Lesson 1',
+          note: null,
+          level_id: 1,
+          group_id: null,
+          sort_order: 1,
+          deleted_at: null,
+          started_at: '2026-02-01T00:00:00.000Z',
+          completed_at: null,
+          updated_at: '2026-02-01T00:00:00.000Z',
+        }],
       },
     });
 
@@ -215,7 +228,7 @@ describe('central data manager', () => {
     applyRemoteDataChanges('u2', {
       levels: { upserted: [{ id: 1 }] as never[] },
       user_items: { upserted: [{ item_id: 3, user_id: 'u2' }] as never[] },
-      user_lessons: { upserted: [{ user_id: 'u2', lesson_id: 4, started_at: '2026-01-01' }] as never[] },
+      user_lessons: { upserted: [{ user_id: 'u2', id: 4, started_at: '2026-01-01' }] as never[] },
     });
     applyRemoteDataChanges('u1', {
       user_items: { upserted: [{ item_id: 1, user_id: 'u2' }, { item_id: 2, user_id: 'u1' }] as never[] },

@@ -51,12 +51,11 @@ export interface UserInfoType {
   picture_url: string | null; // URL to the user's profile picture
 }
 
-export interface UserLessonType {
+export interface UserLessonType extends LessonType {
   user_id: string;
-  lesson_id: number;
   started_at: string;
-  completed_at?: string | null;
-  updated_at?: string;
+  completed_at: string | null;
+  updated_at: string;
 }
 
 export interface MetadataType {

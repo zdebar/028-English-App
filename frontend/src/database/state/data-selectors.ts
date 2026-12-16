@@ -16,6 +16,7 @@ import type {
   SoundOverviewGroup,
   AppDataSnapshot,
 } from './data-types';
+import type { UserLessonType } from '@/types/generic.types';
 import type { PronunciationGroupDetailType, PronunciationGroupOverviewType } from '@/types/pronunciation.types';
 import type { ReviewDirection, ReviewKind } from '@/types/practice.types';
 import type { GroupItemType, GroupRelationType, GroupType, SoundClass } from '@/types/table.types';
@@ -32,9 +33,7 @@ export function selectStartedGroups(
   userId: string,
   type?: GroupType['type'],
 ): Array<GroupType & { examples: UserItemLocal[] }> {
-  const startedLessonIds = new Set(data.user_lessons
-    .filter((lesson) => lesson.user_id === userId)
-    .map((lesson) => lesson.lesson_id));
+  const startedLessonIds = getUserLessonIds(data, userId, true);
   const startedItems = new Map(data.user_items
     .filter((item) => item.user_id === userId && item.deleted_at === NULL_DATE && isInitiated(item))
     .filter((item) => startedLessonIds.has(item.lesson_id))
@@ -67,9 +66,7 @@ export function selectGroupsWithStartedLessons(
   userId: string,
   type: GroupType['type'],
 ): GroupType[] {
-  const startedLessonIds = new Set(data.user_lessons
-    .filter((lesson) => lesson.user_id === userId)
-    .map((lesson) => lesson.lesson_id));
+  const startedLessonIds = getUserLessonIds(data, userId, true);
   const itemIdsInStartedLessons = new Set(data.user_items
     .filter((item) => item.user_id === userId && item.deleted_at === NULL_DATE)
     .filter((item) => startedLessonIds.has(item.lesson_id))
@@ -142,8 +139,10 @@ export function selectTopicDetail(
 }
 
 export function selectVocabulary(data: AppDataSnapshot, userId: string): UserItemLocal[] {
+  const lessonIds = getUserLessonIds(data, userId);
   return data.user_items.filter((item) =>
     item.user_id === userId &&
+    lessonIds.has(item.lesson_id) &&
     item.is_vocabulary === 1 &&
     item.deleted_at === NULL_DATE &&
     isInitiated(item),
@@ -237,21 +236,20 @@ export function selectPronunciationDetail(
 }
 
 export function selectLevelOverview(data: AppDataSnapshot, userId: string, today: string): ReturnType<typeof aggregateLevels> {
-  const completedLessonIds = new Set(data.user_lessons
-    .filter((lesson) => lesson.user_id === userId && lesson.completed_at != null)
-    .map((lesson) => lesson.lesson_id));
   return aggregateLevels(
     data.user_items.filter((item) => item.user_id === userId),
-    [...data.lessons],
+    data.user_lessons.filter((lesson) => lesson.user_id === userId),
     [...data.levels],
     today,
-    completedLessonIds,
   );
 }
 
 // -- Practice availability and deck selectors --
 export function selectReviewArrays(data: AppDataSnapshot, userId: string): Readonly<Record<ReviewKind, readonly PracticeDeckItem[]>> {
-  const userItems = data.user_items.filter((item) => item.user_id === userId);
+  const lessonIds = getUserLessonIds(data, userId);
+  const userItems = data.user_items.filter((item) =>
+    item.user_id === userId && lessonIds.has(item.lesson_id),
+  );
   const arrays: Record<ReviewKind, PracticeDeckItem[]> = { grammar: [], vocabulary: [] };
   for (const kind of REVIEW_KINDS) {
     arrays[kind] = sortReviewItems(userItems.flatMap((item) => REVIEW_DIRECTIONS.flatMap((direction) =>
@@ -325,15 +323,13 @@ export function selectPreparedInitialLesson(data: AppDataSource, userId: string)
 }
 
 export function buildPreparedInitialLesson(data: AppDataSnapshot, userId: string): PreparedInitialLesson | null {
-  const lessonProgress = getCanonicalLessonProgress(data, userId);
   const levelSortOrders = new Map(data.levels.map((level) => [level.id, level.sort_order]));
-  const lessons = [...data.lessons]
-    .filter((lesson) => !lesson.deleted_at)
+  const lessons = data.user_lessons
+    .filter((lesson) => lesson.user_id === userId && !lesson.deleted_at)
+    .slice()
     .sort((left, right) => compareLessonsByCurriculum(left, right, levelSortOrders));
-  const lesson = lessons.find((entry) => {
-    const progress = lessonProgress.get(entry.id);
-    return progress !== undefined && progress.completed_at == null;
-  }) ?? lessons.find((entry) => !lessonProgress.has(entry.id));
+  const lesson = lessons.find((entry) => entry.started_at !== NULL_DATE && entry.completed_at == null)
+    ?? lessons.find((entry) => entry.started_at === NULL_DATE);
   if (!lesson) return null;
 
   const lessonItems = data.user_items
@@ -353,7 +349,7 @@ export function buildPreparedInitialLesson(data: AppDataSnapshot, userId: string
     entries,
     grammar: grammarContext.grammar,
     grammarGroup: grammarContext.grammarGroup,
-    started: lessonProgress.has(lesson.id),
+    started: lesson.started_at !== NULL_DATE,
   };
 }
 
@@ -405,7 +401,9 @@ function resolvePracticeEntriesFromSnapshot(
 }
 
 function resolveGrammarForItem(data: AppDataSnapshot, item: UserItemLocal): GrammarChunkWithExamples | null {
-  const lesson = data.lessons.find((entry) => entry.id === item.lesson_id);
+  const lesson = data.user_lessons.find((entry) =>
+    entry.user_id === item.user_id && entry.id === item.lesson_id && !entry.deleted_at,
+  );
   const group = lesson?.group_id == null ? null : data.groups.find((entry) => entry.id === lesson.group_id);
   if (group?.type !== 'grammar' || group.deleted_at) return null;
   return { ...group, items: getGroupExamples(data, item.user_id, group.id) };
@@ -429,8 +427,9 @@ function resolveGrammarContext(
 }
 
 function getGroupExamples(data: AppDataSnapshot, userId: string, groupId: number): UserItemLocal[] {
+  const lessonIds = getUserLessonIds(data, userId);
   const itemById = new Map(data.user_items
-    .filter((item) => item.user_id === userId)
+    .filter((item) => item.user_id === userId && lessonIds.has(item.lesson_id))
     .map((item) => [item.item_id, item]));
   return data.group_items
     .filter((membership) => membership.group_id === groupId && !membership.deleted_at)
@@ -454,6 +453,16 @@ function getContrastRelationsByGroup(data: AppDataSnapshot): Map<number, number[
 
 function getContrastClass(ids: readonly number[], groups: ReadonlyMap<number, GroupType>): SoundClass {
   return ids.length > 0 && ids.every((id) => groups.get(id)?.sound_class === 'vowel') ? 'vowel' : 'consonant';
+}
+
+function getUserLessonIds(data: AppDataSnapshot, userId: string, startedOnly = false): Set<number> {
+  const lessonIds = new Set<number>();
+  for (const lesson of data.user_lessons) {
+    if (lesson.user_id !== userId || lesson.deleted_at) continue;
+    if (startedOnly && lesson.started_at === NULL_DATE) continue;
+    lessonIds.add(lesson.id);
+  }
+  return lessonIds;
 }
 
 function compareGroups(left: GroupType, right: GroupType): number {
@@ -517,27 +526,12 @@ function toPracticeEntry(item: UserItemLocal) {
   return { item, note: null, grammar: null };
 }
 
-function getCanonicalLessonProgress(data: AppDataSnapshot, userId: string) {
-  const progress = new Map<number, AppDataSnapshot['user_lessons'][number]>();
-  const rows = data.user_lessons
-    .filter((entry) => entry.user_id === userId)
-    .sort((left, right) => compareStartTimes(left.started_at, right.started_at));
-  for (const row of rows) {
-    if (!progress.has(row.lesson_id)) progress.set(row.lesson_id, row);
-  }
-  return progress;
-}
-
 function compareLessonsByCurriculum(
-  left: AppDataSnapshot['lessons'][number],
-  right: AppDataSnapshot['lessons'][number],
+  left: UserLessonType,
+  right: UserLessonType,
   levelSortOrders: ReadonlyMap<number, number>,
 ): number {
   const leftLevelOrder = levelSortOrders.get(left.level_id) ?? Number.MAX_SAFE_INTEGER;
   const rightLevelOrder = levelSortOrders.get(right.level_id) ?? Number.MAX_SAFE_INTEGER;
   return leftLevelOrder - rightLevelOrder || left.sort_order - right.sort_order || left.id - right.id;
-}
-
-function compareStartTimes(left: string, right: string): number {
-  return Date.parse(left) - Date.parse(right) || left.localeCompare(right);
 }

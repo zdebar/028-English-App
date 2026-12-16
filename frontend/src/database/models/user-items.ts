@@ -336,7 +336,7 @@ export default class UserItem extends Entity<AppDB> implements UserItemLocal {
         .where('[user_id+item_id]')
         .between([userId, Dexie.minKey], [userId, Dexie.maxKey])
         .toArray(),
-      db.lessons.toArray(),
+      db.user_lessons.where('user_id').equals(userId).toArray(),
       db.levels.toArray(),
     ]);
     const availableItems = items.filter(
