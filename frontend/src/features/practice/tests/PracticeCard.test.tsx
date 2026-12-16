@@ -215,6 +215,10 @@ vi.mock('@/components/UI/OverviewCard', () => ({
 vi.mock('@/components/UI/icons/InfoIcon', () => ({
   default: () => <span data-testid="info-icon">i</span>,
 }));
+vi.mock('@/features/audio/use-audio-manager', () => ({
+  useAudioManager: () => ({ playAudio: vi.fn().mockResolvedValue(null), isAudioReady: () => true }),
+}));
+
 vi.mock('@/features/audio/VolumeSlider', () => ({
   default: ({ className, disabled }: { className?: string; disabled?: boolean }) => (
     <div

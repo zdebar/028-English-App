@@ -2,6 +2,24 @@ import config from '@/config/config';
 import SyncMetadata from '@/database/models/metadata';
 import type { TableName } from '@/types/table.types';
 
+/** Protect local inserts, edits and deletions made while the RPC was in flight. */
+export function getConcurrentKeys<T extends object>(
+  snapshot: readonly T[],
+  current: readonly T[],
+  keyOf: (row: T) => string,
+): Set<string> {
+  const remaining = new Map(snapshot.map((row) => [keyOf(row), row]));
+  const changed = new Set<string>();
+  for (const row of current) {
+    const key = keyOf(row);
+    const before = remaining.get(key);
+    if (before === undefined || !areSyncRowsEqual(before, row)) changed.add(key);
+    remaining.delete(key);
+  }
+  for (const key of remaining.keys()) changed.add(key);
+  return changed;
+}
+
 /**
  * Splits sync rows by deletion state.
  *
@@ -38,4 +56,17 @@ export async function getSyncTimestamps(
   const lastSyncedAt = await SyncMetadata.getSyncedAt(tableName, userId);
   const newSyncedAt = new Date().toISOString();
   return { lastSyncedAt, newSyncedAt };
+}
+
+// Two writes can share a timestamp. Compare all stored fields, including curriculum paths.
+function areSyncRowsEqual<T extends object>(before: T, after: T): boolean {
+  const keys = Object.keys(before) as (keyof T)[];
+  if (keys.length !== Object.keys(after).length) return false;
+  return keys.every((key) => Object.hasOwn(after, key) && areSyncValuesEqual(before[key], after[key]));
+}
+
+function areSyncValuesEqual(left: unknown, right: unknown): boolean {
+  if (left === right) return true;
+  if (!Array.isArray(left) || !Array.isArray(right)) return false;
+  return left.length === right.length && left.every((value, index) => value === right[index]);
 }

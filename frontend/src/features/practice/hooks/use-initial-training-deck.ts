@@ -584,37 +584,29 @@ async function advanceInitialTraining(options: AdvanceInitialTrainingOptions): P
   if (!queue || !currentItem || isComplete || !userId || lessonId == null) return;
 
   const dateTime = new Date(Date.now()).toISOString();
-  const progressOptions = { initialTraining: true };
-  const updatedItem = UserItem.applyPracticeProgress(
-    currentItem,
-    outcome,
-    dateTime,
-    progressOptions,
-  );
-
   try {
     const nextQueue = getTrainingAnswerQueue(
       queue,
       currentItem.item_id,
       outcome,
     );
-    await UserItem.saveInitialTrainingProgress(updatedItem);
+    if (outcome !== 'incorrect') {
+      const updatedItem = UserItem.applyPracticeProgress(currentItem, outcome, dateTime, { initialTraining: true });
+      await UserItem.saveInitialTrainingProgress(updatedItem);
+      setItems((items) => updateTrainingItem(items, updatedItem));
+      setHasProgress(true);
+    }
 
     if (!nextQueue) {
       await UserLesson.completeLesson(userId, lessonId, dateTime);
-      setHasProgress(true);
       setIsComplete(true);
       setError(null);
       return;
     }
 
     resetQuestionState();
-    setItems((currentItems) => updateTrainingItem(currentItems, updatedItem));
-    setActiveItems((currentItems) =>
-      getActiveTrainingItems(updateTrainingItem(currentItems, updatedItem), nextQueue),
-    );
+    setActiveItems((items) => getActiveTrainingItems(items, nextQueue));
     setQueue(nextQueue);
-    setHasProgress(true);
     setError(null);
   } catch (caughtError) {
     const normalizedError = toError(caughtError);

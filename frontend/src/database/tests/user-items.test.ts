@@ -49,7 +49,8 @@ vi.mock('@/config/supabase.config', () => ({
 vi.mock('@/database/models/metadata', () => ({
   default: { markAsSynced: (...args: unknown[]) => mocks.markAsSynced(...args) },
 }));
-vi.mock('@/database/sync/sync-helpers', () => ({
+vi.mock('@/database/sync/sync-helpers', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/database/sync/sync-helpers')>(),
   getSyncTimestamps: (...args: unknown[]) => mocks.getSyncTimestamps(...args),
   splitDeleted: (...args: unknown[]) => mocks.splitDeleted(...args),
 }));

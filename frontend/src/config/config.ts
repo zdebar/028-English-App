@@ -5,7 +5,6 @@ const config = {
   },
   sync: {
     periodicSyncInterval: 24 * 60 * 60 * 1000, // Interval for periodic sync in milliseconds (1 day)
-    scoreResetCheckInterval: 60 * 1000, // Interval for resetting daily scores in milliseconds (1 minute)
   },
 
   database: {
@@ -49,8 +48,8 @@ const config = {
   },
 
   practice: {
-    grammarReviewLimitSize: 50, // New training locks only above this grammar review count
-    vocabularyReviewLimitSize: 50, // New training locks only above this vocabulary review count
+    grammarReviewLimitSize: 50,
+    vocabularyReviewLimitSize: 50,
     audioDelay: 100, // Delay in milliseconds for automatically playing audio
     holdDuration: 300, // Duration in milliseconds for which the practice card is held before moving to the next item
     maxReviewReadyTimerDelayMs: 2_147_483_647, // Maximum setTimeout delay supported by browsers

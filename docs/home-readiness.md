@@ -7,11 +7,11 @@ Home reads its dashboard and practice state from the cached Home package in the 
 | Grammar review | At least one due grammar direction-item is available and the package has loaded. | Number of due grammar direction-items. |
 | Vocabulary review | At least one due vocabulary direction-item is available and the package has loaded. | Number of due vocabulary direction-items. |
 | Pronunciation practice | At least one pronunciation group has an active contrast. | None. |
-| New training | An eligible unstarted lesson exists and neither review category has reached its configured threshold. A lesson started today can be continued. | None. |
+| New training | An unfinished or unstarted lesson exists. Unfinished lessons take priority regardless of the start date. | None. |
 
 A review direction-item must be active, initiated, enabled in its direction, not mastered in that direction, and due. Grammar and vocabulary are separated by the item's vocabulary flag.
 
-The current review thresholds are 50 due direction-items for grammar and 50 for vocabulary. Reaching either threshold blocks starting a new lesson. This is a review-volume gate, not a daily lesson quota.
+The readiness timestamps estimate when 50 directions are due in each category. Review counts do not block new lessons.
 
 ## Refresh behavior
 

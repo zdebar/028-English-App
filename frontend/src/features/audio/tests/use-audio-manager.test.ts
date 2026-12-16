@@ -349,7 +349,9 @@ describe('useAudioManager', () => {
 
     await waitFor(() => expect(result.current.audioError).toBe(true));
 
-    rerender({ audio: null });
+    await act(async () => {
+      rerender({ audio: null });
+    });
 
     expect(result.current.audioError).toBe(false);
     expect(result.current.loading).toBe(false);

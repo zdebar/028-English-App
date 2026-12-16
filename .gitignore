@@ -7,7 +7,6 @@ venv/
 /frontend/TODO.md
 /data/german
 
-/scripts/utils/__pycache__/
 .env
 .env.*
 
@@ -15,5 +14,6 @@ node_modules/
 test_result.txt
 Nemcina.pdf
 
-*/__pycache__/
+__pycache__/
+*.pyc
 
