@@ -27,10 +27,6 @@ vi.mock('@/features/overviews/use-overview-availability', () => ({
   useOverviewAvailability: () => mocks.availability,
 }));
 
-vi.mock('@/features/logging/use-query-error-toast', () => ({
-  useQueryErrorToast: vi.fn(),
-}));
-
 vi.mock('@/locales/cs', () => ({
   TEXTS: {
     overviews: 'Přehledy',

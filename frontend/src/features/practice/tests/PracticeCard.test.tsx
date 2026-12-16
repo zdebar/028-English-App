@@ -7,10 +7,6 @@ const mocks = vi.hoisted<{ userId: string | null } & Record<string, any>>(() => 
   userId: 'u1',
   soundGroups: [] as any[],
   navigate: vi.fn(),
-  noteVisible: false,
-  noteData: null as any,
-  handleNote: vi.fn(),
-  closeNote: vi.fn(),
   showToast: vi.fn(),
   makePracticeItem: (overrides: Partial<UserItemLocal> = {}): UserItemLocal => ({
     user_id: 'u1',
@@ -153,15 +149,6 @@ vi.mock('@/features/grammar/GrammarDetailCard', () => ({
   ),
 }));
 
-vi.mock('@/features/notes/use-note-viewer', () => ({
-  useNoteViewer: () => ({
-    isNoteVisible: mocks.noteVisible,
-    noteData: mocks.noteData,
-    openNote: mocks.handleNote,
-    closeNote: mocks.closeNote,
-  }),
-}));
-
 vi.mock('@/features/practice/hooks/use-practice-deck', () => ({
   usePracticeDeck: (userId: string | null) => {
     React.useEffect(() => {
@@ -231,15 +218,6 @@ vi.mock('@/components/UI/OverviewCard', () => ({
 vi.mock('@/components/UI/icons/InfoIcon', () => ({
   default: () => <span data-testid="info-icon">i</span>,
 }));
-vi.mock('@/components/UI/Indicator', () => ({ default: () => <span data-testid="indicator" /> }));
-vi.mock('@/components/UI/icons/NotRevealedIcon', () => ({
-  default: () => <span data-testid="not-revealed" />,
-}));
-
-vi.mock('@/features/practice/GrammarCard', () => ({
-  default: ({ grammar }: any) => <div>GrammarCard:{grammar?.name ?? 'none'}</div>,
-}));
-
 vi.mock('@/features/audio/VolumeSlider', () => ({
   default: ({ className, disabled }: { className?: string; disabled?: boolean }) => (
     <div
@@ -273,14 +251,6 @@ vi.mock('@/features/practice/buttons/HintButton', () => ({
   ),
 }));
 
-vi.mock('@/features/practice/buttons/GrammarButton', () => ({
-  default: ({ onClick, children }: any) => (
-    <button data-testid="grammar-btn" onClick={onClick}>
-      {children ?? 'grammar'}
-    </button>
-  ),
-}));
-
 vi.mock('@/features/practice/buttons/KnownButton', () => ({
   default: ({ onClick, disabled }: any) => (
     <button data-testid="known-btn" disabled={disabled} onClick={onClick}>
@@ -305,14 +275,6 @@ vi.mock('@/features/practice/buttons/ReviewRatingButton', () => ({
   ),
 }));
 
-vi.mock('@/features/practice/buttons/UnknownButton', () => ({
-  default: ({ onClick }: any) => (
-    <button data-testid="unknown-btn" onClick={onClick}>
-      unknown
-    </button>
-  ),
-}));
-
 vi.mock('@/features/practice/buttons/MasterItemButton', () => ({
   default: ({ onConfirm, disabled }: any) => (
     <button data-testid="master-btn" disabled={disabled} onClick={() => onConfirm()}>
@@ -331,8 +293,6 @@ describe('PracticeCard', () => {
 
     mocks.userId = 'u1';
     mocks.soundGroups = [];
-    mocks.noteVisible = false;
-    mocks.noteData = null;
     mocks.practiceDeck.index = 0;
     mocks.practiceDeck.currentItem = mocks.makePracticeItem({
       item_id: 1,

@@ -1,12 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserItemLocal } from '@/types/user-item.types';
-import config from '@/config/config';
 
 const NULL_DATE = '9999-12-31T23:59:59+00:00';
 
 const mocks = vi.hoisted(() => ({
   currentItems: [] as UserItemLocal[],
-  dueItems: [] as UserItemLocal[],
   userItemGet: vi.fn(),
   bulkUpdate: vi.fn(),
   bulkPut: vi.fn(),
@@ -17,22 +15,8 @@ const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
 }));
 
-function createDueQuery() {
-  return {
-    between: () => ({
-      filter: (predicate: (item: UserItemLocal) => boolean) => ({
-        limit: (limit: number) => ({
-          toArray: async () => mocks.dueItems.filter(predicate).slice(0, limit),
-        }),
-        toArray: async () => mocks.dueItems.filter(predicate),
-      }),
-    }),
-  };
-}
-
 function createItemQuery() {
   return {
-    anyOf: () => ({ toArray: async () => mocks.currentItems }),
     equals: () => ({
       first: async () => mocks.currentItems[0],
       toArray: async () => mocks.currentItems,
@@ -48,12 +32,7 @@ vi.mock('@/database/models/db', () => ({
       bulkUpdate: (...args: unknown[]) => mocks.bulkUpdate(...args),
       bulkPut: (...args: unknown[]) => mocks.bulkPut(...args),
       bulkDelete: (...args: unknown[]) => mocks.bulkDelete(...args),
-      where: (field: string) => {
-        if (field === '[user_id+next_at_cz_to_en+mastered_at_cz_to_en+curriculum_sort_path]') {
-          return createDueQuery();
-        }
-        return createItemQuery();
-      },
+      where: () => createItemQuery(),
     },
     transaction: async (...args: unknown[]) => {
       const callback = args.at(-1);
@@ -110,7 +89,6 @@ describe('UserItem', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.currentItems = [];
-    mocks.dueItems = [];
     mocks.userItemGet.mockResolvedValue(makeItem());
     mocks.bulkUpdate.mockResolvedValue(undefined);
     mocks.bulkPut.mockResolvedValue(undefined);
@@ -125,36 +103,6 @@ describe('UserItem', () => {
     }));
     mocks.markAsSynced.mockResolvedValue(undefined);
     mocks.rpc.mockResolvedValue({ data: [], error: null });
-  });
-
-  it('selects every unstarted item from the first ordered lesson, across item kinds', async () => {
-    mocks.currentItems = [
-      makeItem({
-        item_id: 3,
-        lesson_id: 2,
-        started_at: NULL_DATE,
-        curriculum_sort_path: [1, 2, 1],
-      }),
-      makeItem({
-        item_id: 2,
-        lesson_id: 1,
-        is_vocabulary: 0,
-        started_at: NULL_DATE,
-        curriculum_sort_path: [1, 1, 2],
-      }),
-      makeItem({
-        item_id: 1,
-        lesson_id: 1,
-        is_vocabulary: 1,
-        started_at: NULL_DATE,
-        curriculum_sort_path: [1, 1, 1],
-      }),
-    ];
-
-    await expect(UserItem.getNextInitialTrainingSelection('u1')).resolves.toMatchObject({
-      lessonId: 1,
-      items: [{ item_id: 1 }, { item_id: 2 }],
-    });
   });
 
   it('saves only CZ-to-EN practice fields in one bulk update', async () => {
@@ -177,22 +125,6 @@ describe('UserItem', () => {
     ]);
   });
 
-  it('loads every due CZ-to-EN item as one deck', async () => {
-    mocks.dueItems = [
-      makeItem({ item_id: 1, next_at_cz_to_en: '2026-01-01T00:00:00.000Z' }),
-      makeItem({ item_id: 2, next_at_cz_to_en: '2026-01-02T00:00:00.000Z' }),
-    ];
-    mocks.currentItems = mocks.dueItems;
-
-    const deck = await UserItem.getReviewDeck(
-      'u1',
-      'vocabulary',
-      '2026-02-01T00:00:00.000Z',
-    );
-
-    expect(deck.map((item) => item.item_id)).toEqual([1, 2]);
-  });
-
   it('preserves Czech descriptions from the remote item response', async () => {
     const apiItem = toApiItem(makeItem({ czech_description: 'Pozdrav' }));
     mocks.getSyncTimestamps.mockResolvedValue({
@@ -206,67 +138,6 @@ describe('UserItem', () => {
     expect(mocks.bulkPut).toHaveBeenCalledWith([
       expect.objectContaining({ czech_description: 'Pozdrav' }),
     ]);
-  });
-
-  it('loads all eligible review items, including future rows, without a cutoff', async () => {
-    mocks.dueItems = [
-      makeItem({ item_id: 1, next_at_cz_to_en: '2026-01-01T00:00:00.000Z' }),
-      makeItem({ item_id: 2, next_at_cz_to_en: '2099-01-01T00:00:00.000Z' }),
-      makeItem({ item_id: 3, started_at: NULL_DATE }),
-      makeItem({ item_id: 4, mastered_at_cz_to_en: '2026-01-01T00:00:00.000Z' }),
-    ];
-
-    const items = await UserItem.getAllReviewItems('u1', 'vocabulary');
-
-    expect(items.map((item) => item.item_id)).toEqual([1, 2]);
-  });
-
-  it('filters review decks by explicit vocabulary state', async () => {
-    mocks.dueItems = [
-      makeItem({ item_id: 1, is_vocabulary: 1 }),
-      makeItem({ item_id: 2, is_vocabulary: 0 }),
-    ];
-
-    const vocabularyDeck = await UserItem.getReviewDeck('u1', 'vocabulary');
-    const grammarDeck = await UserItem.getReviewDeck('u1', 'grammar');
-
-    expect(vocabularyDeck.map((item) => item.item_id)).toEqual([1]);
-    expect(grammarDeck.map((item) => item.item_id)).toEqual([2]);
-  });
-
-  it('calculates grammar and vocabulary readiness independently', async () => {
-    const dueAt = new Date(Date.now() - 86_400_000).toISOString();
-    const grammarFuture = new Date(Date.now() + 86_400_000).toISOString();
-    mocks.dueItems = [
-      ...Array.from({ length: config.practice.grammarReviewLimitSize - 1 }, (_, index) =>
-        makeItem({
-          item_id: index + 1,
-          is_vocabulary: 0,
-          progress_cz_to_en: 1,
-          next_at_cz_to_en: dueAt,
-        }),
-      ),
-      makeItem({
-        item_id: 48,
-        is_vocabulary: 0,
-        progress_cz_to_en: 1,
-        next_at_cz_to_en: grammarFuture,
-      }),
-      ...Array.from({ length: config.practice.vocabularyReviewLimitSize - 1 }, (_, index) =>
-        makeItem({
-          item_id: index + 101,
-          is_vocabulary: 1,
-          progress_cz_to_en: 1,
-          next_at_cz_to_en: dueAt,
-        }),
-      ),
-    ];
-    mocks.currentItems = mocks.dueItems.map((item) => ({ ...item, is_en_to_cz_enabled: false }));
-
-    const state = await UserItem.getReadyReviewState('u1');
-
-    expect(state.grammarReviewReadyAt).not.toBeNull();
-    expect(state.vocabularyReviewReadyAt).toBeNull();
   });
 
   it('applies review outcomes without changing EN-to-CZ state', () => {

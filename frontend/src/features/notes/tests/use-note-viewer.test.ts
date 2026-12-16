@@ -5,9 +5,6 @@ const mocks = vi.hoisted(() => ({
   notes: [] as Array<{ id: number; name: string; note?: string }>,
 }));
 
-vi.mock('@/database/state/data-store', () => ({
-}));
-
 import { useNoteViewer } from '@/features/notes/use-note-viewer';
 
 describe('useNoteViewer', () => {

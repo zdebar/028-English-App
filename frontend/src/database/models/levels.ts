@@ -4,14 +4,13 @@ import type {
   LevelOverviewType,
   LevelType,
   ProgressCountsType,
+  UserLessonType,
 } from '@/types/generic.types';
-import type { UserLessonType } from '@/types/generic.types';
 import { TableName } from '@/types/table.types';
 import type { UserItemLocal } from '@/types/user-item.types';
 import Dexie from 'dexie';
 import config from '@/config/config';
 import { isInitiated } from '@/database/practice/user-item-progress';
-import UserItem from './user-items';
 import SyncEntityModel from './sync-entity-model';
 
 const NULL_DATE = config.database.nullReplacementDate;
@@ -19,9 +18,8 @@ const NULL_DATE = config.database.nullReplacementDate;
 /**
  * Shared level lookup model.
  *
- * Public API:
- * - `getOverview` combines local levels, denormalized lessons, and user items.
- * - `syncFromRemote` is inherited from `SyncEntityModel`.
+ * Levels are synced through the inherited `syncFromRemote` method. Overview
+ * aggregation is handled by the central data selectors.
  */
 export default class Levels extends SyncEntityModel implements LevelType {
   id!: number;
@@ -34,24 +32,6 @@ export default class Levels extends SyncEntityModel implements LevelType {
   static override readonly syncTableName = TableName.Levels;
   static override readonly syncEntityName = 'levels';
   static override readonly syncSelect = 'id, name, note, sort_order, deleted_at';
-
-  /**
-   * Builds a level overview with lesson progress for a user.
-   *
-   * @param userId User id whose practice items should be aggregated.
-   * @param localDate Local date used for started-today counts.
-   * @returns Level summaries with nested lessons and their completion state.
-   */
-  static getOverview(userId: string, localDate: string): Promise<LevelOverviewType[]> {
-    return db.transaction('r', db.user_items, db.user_lessons, db.levels, async () => {
-      const [items, userLessons, levels] = await Promise.all([
-        UserItem.getByUserId(userId),
-        db.user_lessons.where('user_id').equals(userId).toArray(),
-        db.levels.toArray(),
-      ]);
-      return aggregateLevels(items, userLessons, levels, localDate);
-    });
-  }
 }
 
 /**

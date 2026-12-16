@@ -6,25 +6,14 @@ import type {
   PracticeOutcome,
   UserItemLocal,
   CurriculumSortPath,
-  InitialTrainingSelection,
 } from '@/types/user-item.types';
-import type { ReviewDirection, ReviewKind } from '@/types/practice.types';
+import type { ReviewDirection } from '@/types/practice.types';
 import Dexie, { Entity } from 'dexie';
 
-import { isReviewItemCandidate, isReviewItemDue } from '@/database/practice/review-items';
 import {
   applyPracticeProgress as applyUserItemPracticeProgress,
-  compareCurriculumPaths,
-  getDueCount,
-  getEarlierDate,
-  getItemsForBothDirections,
-  getNextReviewAtForItems,
-  getPracticeIndex,
-  getReadyAt,
-  isInitialTrainingSkipped,
   isReviewDirectionEnabled,
 } from '@/database/practice/user-item-practice';
-import type { ReadyPracticeState } from '@/types/generic.types';
 import { syncUserItemsFromRemote } from '@/database/sync/user-items-sync';
 import { assertNonEmptyString } from '@/utils/assertions.utils';
 import { isInitiated } from '@/database/practice/user-item-progress';
@@ -39,9 +28,8 @@ const SIM_ITEM_PROGRESS = config.progress.simulationItemProgress;
  * Local Dexie model and sync API for user-specific vocabulary and grammar item progress.
  *
  * Public API:
- * - Review flow: `getReviewDeck`, `savePracticeDeck`, and `getReadyReviewState`.
- * - Initial-training selection and progress.
- * - Maintenance: reset helpers, simulation data, local account deletion, and remote sync.
+ * - Practice progress and resets.
+ * - Maintenance: simulation data, local account deletion, and remote sync.
  *
  * Dates use the configured null replacement date locally and convert to null for remote sync.
  */
@@ -70,34 +58,7 @@ export default class UserItem extends Entity<AppDB> implements UserItemLocal {
   is_en_to_cz_enabled!: boolean;
   lesson_id!: number;
 
-  // -- Review selection and answer persistence --
-
-  /**
-   * Returns all due CZ-to-EN review items.
-   * @param now Fixed current time shared with availability counts.
-   */
-  static async getReviewDeck(
-    userId: string,
-    reviewKind: ReviewKind,
-    now: string = new Date().toISOString(),
-    direction: ReviewDirection = 'cz_to_en',
-  ): Promise<PracticeDeckItem[]> {
-    return this.getDuePracticeItems(userId, Number.MAX_SAFE_INTEGER, now, reviewKind, direction);
-  }
-
-  /** Reads every non-mastered review item for one review direction without a time cutoff. */
-  static getAllReviewItems(userId: string, reviewKind: ReviewKind, direction: ReviewDirection = 'cz_to_en'): Promise<PracticeDeckItem[]> {
-    return db.user_items
-      .where(getPracticeIndex(direction))
-      .between(
-        [userId, Dexie.minKey, Dexie.minKey, Dexie.minKey],
-        [userId, Dexie.maxKey, Dexie.maxKey, Dexie.maxKey],
-        true,
-        true,
-      )
-      .filter((item) => isReviewItemCandidate(item, reviewKind, direction))
-      .toArray();
-  }
+  // -- Practice progress persistence --
 
   /**
    * Persists practice progress for the provided items in one transaction.
@@ -163,81 +124,6 @@ export default class UserItem extends Entity<AppDB> implements UserItemLocal {
    */
   static getAll(): Promise<UserItemLocal[]> {
     return db.user_items.toCollection().toArray();
-  }
-
-  /**
-   * Reads practice item rows for a user.
-   *
-   * @param userId User id whose items should be read.
-   * @returns User rows filtered to practice items.
-   */
-  static getByUserId(userId: string): Promise<UserItemLocal[]> {
-    return db.user_items.where('user_id').equals(userId).toArray();
-  }
-
-  /**
-   * Reads the requested items for one user in curriculum order.
-   * @param userId Id of the user whose items should be read.
-   * @param itemIds Item ids to look up.
-   */
-  static async getByItemIds(userId: string, itemIds: readonly number[]): Promise<UserItemLocal[]> {
-    if (itemIds.length === 0) return [];
-    const items = await db.user_items
-      .where('[user_id+item_id]')
-      .anyOf([...new Set(itemIds)].map((itemId) => [userId, itemId]))
-      .toArray();
-    return items.sort((left, right) =>
-      compareCurriculumPaths(left.curriculum_sort_path, right.curriculum_sort_path),
-    );
-  }
-
-  /** Builds the next initial-training queue from unstarted curriculum items. */
-  static async getNextInitialTrainingSelection(
-    userId: string,
-  ): Promise<InitialTrainingSelection | null> {
-    assertNonEmptyString(userId, 'userId');
-    const unstartedItems = await getUnstartedItems(userId);
-    return resolveInitialTrainingSelection(unstartedItems);
-  }
-
-  /**
-   * Calculates when the minimum review direction can be started.
-   *
-   * @param userId Non-empty user id whose vocabulary items should be inspected.
-   * @returns The earliest date when a complete review deck will be available.
-   * @throws Error when userId is empty.
-   */
-  static async getReadyReviewState(userId: string): Promise<ReadyPracticeState> {
-    assertNonEmptyString(userId, 'userId');
-
-    const nowIso = new Date(Date.now()).toISOString();
-    const items = await db.user_items.where('user_id').equals(userId).toArray();
-    const grammarItems = getItemsForBothDirections(items, 'grammar');
-    const vocabularyItems = getItemsForBothDirections(items, 'vocabulary');
-    const grammarReviewDueCount = getDueCount(grammarItems, nowIso);
-    const vocabularyReviewDueCount = getDueCount(vocabularyItems, nowIso);
-    const grammarReviewReadyAt = getReadyAt(
-      grammarItems,
-      config.practice.grammarReviewLimitSize,
-      nowIso,
-    );
-    const vocabularyReviewReadyAt = getReadyAt(
-      vocabularyItems,
-      config.practice.vocabularyReviewLimitSize,
-      nowIso,
-    );
-    const nextReviewAt = getEarlierDate(
-      getNextReviewAtForItems(grammarItems, nowIso),
-      getNextReviewAtForItems(vocabularyItems, nowIso),
-    );
-
-    return {
-      grammarReviewReadyAt,
-      vocabularyReviewReadyAt,
-      grammarReviewDueCount,
-      vocabularyReviewDueCount,
-      nextReviewAt,
-    };
   }
 
   // -- Progress resets and account cleanup --
@@ -395,33 +281,6 @@ export default class UserItem extends Entity<AppDB> implements UserItemLocal {
     return syncUserItemsFromRemote(userId);
   }
 
-  /** Reads due, unmastered CZ-to-EN practice items. */
-  private static getDuePracticeItems(
-    userId: string,
-    limit: number,
-    now: string,
-    reviewKind: ReviewKind,
-    direction: ReviewDirection,
-  ): Promise<PracticeDeckItem[]> {
-    return this.getDuePracticeCollection(userId, now, reviewKind, direction).limit(limit).toArray();
-  }
-
-  private static getDuePracticeCollection(userId: string, now: string, reviewKind: ReviewKind, direction: ReviewDirection) {
-    const matchesItem = (item: UserItemLocal) => {
-      return isReviewItemCandidate(item, reviewKind, direction) && isReviewItemDue(item, now, direction);
-    };
-
-    return db.user_items
-      .where(getPracticeIndex(direction))
-      .between(
-        [userId, Dexie.minKey, Dexie.minKey, Dexie.minKey],
-        [userId, Dexie.maxKey, Dexie.maxKey, Dexie.maxKey],
-        true,
-        true,
-      )
-      .filter(matchesItem);
-  }
-
   /** Applies one CZ-to-EN practice outcome. */
   static applyPracticeProgress(
     item: UserItemLocal,
@@ -452,39 +311,6 @@ export default class UserItem extends Entity<AppDB> implements UserItemLocal {
     });
     publishUserItemUpdates([item]);
   }
-}
-
-async function getUnstartedItems(userId: string): Promise<UserItemLocal[]> {
-  const items = await db.user_items.where('user_id').equals(userId).toArray();
-  return items
-    .filter(
-      (item) =>
-        item.deleted_at === NULL_DATE &&
-        item.is_cz_to_en_enabled !== false &&
-        item.started_at === NULL_DATE &&
-        !isInitialTrainingSkipped(item),
-    )
-    .sort((left, right) =>
-      compareCurriculumPaths(left.curriculum_sort_path, right.curriculum_sort_path),
-    );
-}
-
-function getLessonTrainingSelection(
-  firstItem: UserItemLocal,
-  unstartedItems: UserItemLocal[],
-): InitialTrainingSelection {
-  return {
-    lessonId: firstItem.lesson_id,
-    items: unstartedItems.filter((item) => item.lesson_id === firstItem.lesson_id),
-  };
-}
-
-function resolveInitialTrainingSelection(
-  unstartedItems: UserItemLocal[],
-): InitialTrainingSelection | null {
-  const firstItem = unstartedItems[0];
-  if (!firstItem) return null;
-  return getLessonTrainingSelection(firstItem, unstartedItems);
 }
 
 async function getGroupAndDescendantIds(groupId: number): Promise<number[]> {

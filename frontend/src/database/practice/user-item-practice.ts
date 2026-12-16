@@ -1,11 +1,6 @@
 import config from '@/config/config';
-import type { ReviewDirection, ReviewKind } from '@/types/practice.types';
+import type { ReviewDirection } from '@/types/practice.types';
 import type { CurriculumSortPath, PracticeOutcome, UserItemLocal } from '@/types/user-item.types';
-import {
-  isReviewItemCandidate,
-  isReviewItemFuture,
-  isReviewItemReadyAt,
-} from './review-items';
 
 const NULL_DATE = config.database.nullReplacementDate;
 
@@ -22,57 +17,6 @@ export function getNextAt(progress: number): string {
 export function isReviewDirectionEnabled(item: UserItemLocal, direction: ReviewDirection): boolean {
   if (direction === 'cz_to_en') return item.is_cz_to_en_enabled;
   return item.is_en_to_cz_enabled;
-}
-
-export function getEarlierDate(left: string | null, right: string | null): string | null {
-  if (left === null) return right;
-  if (right === null) return left;
-  return left < right ? left : right;
-}
-
-export function getPracticeIndex(direction: ReviewDirection): string {
-  if (direction === 'en_to_cz') {
-    return '[user_id+next_at_en_to_cz+mastered_at_en_to_cz+curriculum_sort_path]';
-  }
-  return '[user_id+next_at_cz_to_en+mastered_at_cz_to_en+curriculum_sort_path]';
-}
-
-export function getItemsForBothDirections(
-  items: UserItemLocal[],
-  reviewKind: ReviewKind,
-): UserItemLocal[] {
-  const matchingItems = items.filter((item) => isReviewKind(item, reviewKind));
-  return matchingItems
-    .flatMap((item) => [
-      { ...item, review_direction: 'cz_to_en' as const },
-      { ...item, review_direction: 'en_to_cz' as const },
-    ])
-    .filter((item) => isReviewItemCandidate(item, reviewKind, item.review_direction));
-}
-
-export function getDueCount(items: UserItemLocal[], nowIso: string): number {
-  return items.filter((item) => isReviewItemReadyAt(item, nowIso, item.review_direction)).length;
-}
-
-export function getReadyAt(items: UserItemLocal[], deckSize: number, nowIso: string): string | null {
-  const dueItems = items.filter((item) => isReviewItemReadyAt(item, nowIso, item.review_direction));
-  if (dueItems.length >= deckSize) return nowIso;
-
-  const futureItems = items
-    .filter((item) => isReviewItemFuture(item, nowIso, item.review_direction))
-    .sort((left, right) =>
-      (getDirectionalNextAt(left) ?? '').localeCompare(getDirectionalNextAt(right) ?? ''),
-    );
-  return getDirectionalNextAt(futureItems[deckSize - dueItems.length - 1] ?? null);
-}
-
-export function getNextReviewAtForItems(items: UserItemLocal[], nowIso: string): string | null {
-  const nextItem = items
-    .filter((item) => isReviewItemFuture(item, nowIso, item.review_direction))
-    .sort((left, right) =>
-      (getDirectionalNextAt(left) ?? '').localeCompare(getDirectionalNextAt(right) ?? ''),
-    )[0];
-  return getDirectionalNextAt(nextItem ?? null);
 }
 
 export function isInitialTrainingSkipped(
@@ -97,12 +41,6 @@ export function compareCurriculumPaths(left: CurriculumSortPath, right: Curricul
     if (difference !== 0) return difference;
   }
   return 0;
-}
-
-function getDirectionalNextAt(item: UserItemLocal | null): string | null {
-  if (!item) return null;
-  if (item.review_direction === 'en_to_cz') return item.next_at_en_to_cz;
-  return item.next_at_cz_to_en;
 }
 
 function applyInitialTrainingProgress(
@@ -215,13 +153,6 @@ function resolveMasteredAt(progress: number, currentMasteredAt: string, dateTime
   if (progress < config.srs.intervals.length) return currentMasteredAt;
   if (currentMasteredAt !== NULL_DATE) return currentMasteredAt;
   return dateTime;
-}
-
-function isReviewKind(
-  item: Pick<UserItemLocal, 'is_vocabulary'>,
-  reviewKind: ReviewKind,
-): boolean {
-  return reviewKind === 'vocabulary' ? item.is_vocabulary === 1 : item.is_vocabulary === 0;
 }
 
 function getRandomUnitInterval(): number {

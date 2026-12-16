@@ -36,7 +36,7 @@ Other files under **scripts/data/backup/** and **scripts/data/temp/** are workin
 Word preparation uses Python packages for CSV handling and Google Cloud Text-to-Speech, eSpeak NG for IPA, and FFmpeg for audio tools. Google Cloud credentials are read from the environment through the project configuration.
 
 - **scripts/convert_grammar.py** converts grammar-note HTML in a CSV to the app's grammar-pair markup.
-- **scripts/utils/** contains shared preparation, pronunciation, translation, conversion, and audio helpers.
+- **scripts/utils/** contains shared preparation, pronunciation, conversion, and audio helpers.
 - **scripts/tests/** contains Python tests for selected script utilities.
 
 For the current database model and import boundaries, see [../DATA_GUIDE.md](../DATA_GUIDE.md).

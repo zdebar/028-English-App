@@ -30,10 +30,6 @@ vi.mock('@/components/UI/buttons/StyledButton', () => ({
   ),
 }));
 
-vi.mock('@/components/UI/icons/ForwardIcon', () => ({
-  default: () => <span data-testid="forward-icon" />,
-}));
-
 vi.mock('@/features/help/HelpText', () => ({
   default: ({ children }: any) => <span>{children}</span>,
 }));
