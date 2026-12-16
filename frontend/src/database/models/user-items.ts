@@ -173,26 +173,47 @@ export default class UserItem extends Entity<AppDB> implements UserItemLocal {
       .anyOf(itemIds.map((itemId) => [userId, itemId]))
       .toArray();
     return resetItems(
-      items.filter((item) => item.deleted_at === NULL_DATE && isInitiated(item) && isReviewDirectionEnabled(item, direction)),
+      items.filter(
+        (item) =>
+          item.deleted_at === NULL_DATE &&
+          isInitiated(item) &&
+          isReviewDirectionEnabled(item, direction),
+      ),
       dateTime,
       direction,
     );
   }
 
-  /** Resets all user items assigned to one topic. */
+  /** Resets initiated items assigned to one topic in one enabled review direction. */
   static async resetItemsByTopicId(
     userId: string,
     topicId: number,
+    direction: ReviewDirection = 'cz_to_en',
     dateTime: string = new Date().toISOString(),
   ): Promise<number> {
     const memberships = await db.group_items.where('group_id').equals(topicId).toArray();
-    const itemIds = memberships.map((membership) => membership.item_id);
+    const itemIds = [
+      ...new Set(
+        memberships
+          .filter((membership) => membership.deleted_at == null)
+          .map((membership) => membership.item_id),
+      ),
+    ];
     if (itemIds.length === 0) return 0;
     const items = await db.user_items
       .where('[user_id+item_id]')
       .anyOf(itemIds.map((itemId) => [userId, itemId]))
       .toArray();
-    return resetItems(items, dateTime);
+    return resetItems(
+      items.filter(
+        (item) =>
+          item.deleted_at === NULL_DATE &&
+          isInitiated(item) &&
+          isReviewDirectionEnabled(item, direction),
+      ),
+      dateTime,
+      direction,
+    );
   }
 
   /**

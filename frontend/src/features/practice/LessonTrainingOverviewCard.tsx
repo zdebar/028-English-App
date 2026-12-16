@@ -35,11 +35,7 @@ export default function LessonTrainingOverviewCard({
   const title = lesson.name;
 
   return (
-    <OverviewCard
-      buttonTitle={title}
-      onClose={closeRoute}
-      className="flex w-full flex-col gap-1"
-    >
+    <OverviewCard title={title} onClose={closeRoute} className="flex w-full flex-col gap-1">
       {groupNote ? <Note note={groupNote} /> : <div className="h-4" aria-hidden="true" />}
       <AudioItemList
         items={items}

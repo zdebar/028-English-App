@@ -10,7 +10,7 @@ type NoteDetailCardProps = Readonly<{
 
 export default function NoteDetailCard({ note, onClose }: NoteDetailCardProps) {
   return (
-    <OverviewCard buttonTitle={note?.name} onClose={onClose} showResetAction={false}>
+    <OverviewCard title={note?.name} onClose={onClose} headingLevel={2}>
       {note?.note ? (
         <SanitizedNote className="grammar p-4" html={note.note} />
       ) : (

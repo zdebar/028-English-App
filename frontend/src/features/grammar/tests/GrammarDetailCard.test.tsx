@@ -24,7 +24,6 @@ vi.mock('@/locales/cs', () => ({
     restartGrammarDescription: 'Restart grammar description',
     restartGrammarDirectionTitle: 'Restart grammar direction',
     restartDirectionProgressDescription: 'Reset only this direction?',
-    restartProgressHelp: 'Restart progress',
     restartProgressCzToEn: 'reset postupu cz to en',
     restartProgressEnToCz: 'reset postupu en to cz',
     directionCzToEn: 'Czech to English',
@@ -49,10 +48,12 @@ vi.mock('@/features/audio/use-audio-manager', () => ({
 }));
 
 vi.mock('@/components/UI/OverviewCard', () => ({
-  default: ({ buttonTitle, children, className, handleReset }: any) => (
+  default: ({ title, children, className, onClose }: any) => (
     <div className={className}>
-      <h1>{buttonTitle}</h1>
-      <button data-testid="header-reset" disabled={!handleReset}>reset</button>
+      <h1>{title}</h1>
+      <button data-testid="header-close" onClick={onClose}>
+        close
+      </button>
       <div>{children}</div>
     </div>
   ),
@@ -60,7 +61,9 @@ vi.mock('@/components/UI/OverviewCard', () => ({
 
 vi.mock('@/features/modal/ButtonWithModal', () => ({
   default: ({ children, onConfirm, className }: any) => (
-    <button className={className} onClick={() => onConfirm?.()}>{children}</button>
+    <button className={className} onClick={() => onConfirm?.()}>
+      {children}
+    </button>
   ),
 }));
 
@@ -117,7 +120,7 @@ describe('GrammarDetailCard', () => {
     expect(container.innerHTML).toContain('<b>sanitized</b>');
   });
 
-  it('keeps the top reset disabled and renders one reset button per enabled direction', () => {
+  it('renders the page heading and one body reset button per enabled direction', () => {
     const onReset = vi.fn().mockResolvedValue(undefined);
     const grammarItem = { ...exampleItem, is_en_to_cz_enabled: false };
     render(
@@ -133,7 +136,8 @@ describe('GrammarDetailCard', () => {
       />,
     );
 
-    expect((screen.getByTestId('header-reset') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('heading', { level: 1, name: 'Articles' })).toBeTruthy();
+    expect(screen.queryByTestId('header-reset')).toBeNull();
     const resetCzToEn = screen.getByRole('button', { name: 'reset postupu cz to en' });
     expect(resetCzToEn.className).toContain('h-input');
     expect(resetCzToEn.className).toContain('w-full');

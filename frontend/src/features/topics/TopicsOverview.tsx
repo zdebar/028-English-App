@@ -12,17 +12,18 @@ import { useCurrentUserDataPackage } from '@/database/state/use-current-user-dat
 export default function TopicsOverview() {
   const closeRoute = useRouteClose(ROUTES.overviews);
   const userId = useAuthStore((state) => state.userId);
-  const { data, loading: topicsLoading, error: topicsError } = useCurrentUserDataPackage(
-    userId,
-    { kind: 'topics-overview' },
-  );
+  const {
+    data,
+    loading: topicsLoading,
+    error: topicsError,
+  } = useCurrentUserDataPackage(userId, { kind: 'topics-overview' });
   const topics = data ?? [];
   const hasTopics = topics.length > 0;
 
   useQueryErrorToast(topicsError, 'Failed to fetch topics overview');
 
   return (
-    <OverviewCard buttonTitle={TEXTS.topicsOverview} onClose={closeRoute}>
+    <OverviewCard title={TEXTS.topicsOverview} onClose={closeRoute}>
       <DataState loading={topicsLoading} hasData={hasTopics} noDataMessage={TEXTS.noTopics}>
         <StackedList>
           {topics.map((topic) => (
@@ -40,4 +41,3 @@ export default function TopicsOverview() {
     </OverviewCard>
   );
 }
-

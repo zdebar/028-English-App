@@ -13,10 +13,12 @@ import AudioItemList from '@/components/UI/AudioItemList';
 import HelpButton from '../help/HelpButton';
 import OverviewCard from '@/components/UI/OverviewCard';
 import { AudioItemListControls } from '@/features/audio/AudioItemListControls';
+import DirectionResetButtons from '@/features/practice/DirectionResetButtons';
 import { useRouteClose } from '@/routing/use-route-close';
 import { useQueryErrorToast } from '@/features/logging/use-query-error-toast';
 import { useCurrentUserDataPackage } from '@/database/state/use-current-user-data-package';
 import type { AudioCacheSnapshot } from '@/features/audio/use-audio-loader';
+import type { ReviewDirection } from '@/types/practice.types';
 
 export default function TopicItemsOverview({
   audioCacheSnapshot,
@@ -34,10 +36,11 @@ export default function TopicItemsOverview({
     void navigate(ROUTES.topics);
   }, [navigate, topicId]);
 
-  const { data, loading: topicLoading, error: topicError } = useCurrentUserDataPackage(
-    userId,
-    { kind: 'topic-detail', topicId: topicId ?? 0 },
-  );
+  const {
+    data,
+    loading: topicLoading,
+    error: topicError,
+  } = useCurrentUserDataPackage(userId, { kind: 'topic-detail', topicId: topicId ?? 0 });
   const topic = data?.topic ?? null;
   const items = data?.items ?? [];
   const hasItems = items.length > 0;
@@ -54,26 +57,34 @@ export default function TopicItemsOverview({
   const { playAudio, isAudioReady } = useAudioManager(itemAudios, audioCacheSnapshot);
 
   // -- Handlers --
-  const handleReset = useCallback(async () => {
-    if (!userId || !topicId) return;
-    await runProgressReset(userId, () => UserItem.resetItemsByTopicId(userId, topicId), {
-      successLog: (resetCount) => `Reset ${resetCount} items in topic ${topicId}`,
-      errorContext: TEXTS.resetProgressErrorToast,
-    });
-  }, [topicId, userId]);
-
-  const resetHandler = topic ? handleReset : undefined;
+  const handleReset = useCallback(
+    async (direction: ReviewDirection) => {
+      if (!userId || !topicId) return;
+      await runProgressReset(
+        userId,
+        () => UserItem.resetItemsByTopicId(userId, topicId, direction),
+        {
+          successLog: (resetCount) =>
+            `Topic ${topicId} ${direction} reset completed: ${resetCount} items reset.`,
+          errorContext: TEXTS.resetProgressErrorToast,
+        },
+      );
+    },
+    [topicId, userId],
+  );
 
   return (
     <OverviewCard
-      buttonTitle={topic?.name}
-      modalTitle={TEXTS.resetTopicTitle}
-      modalText={TEXTS.resetTopicDescription}
+      title={topic?.name}
       loading={topicLoading}
-      handleReset={resetHandler}
       onClose={closeRoute}
       className="bottom-controls-clearance"
     >
+      <DirectionResetButtons
+        items={items}
+        onReset={topic ? handleReset : undefined}
+        modalTitle={TEXTS.restartTopicDirectionTitle}
+      />
       <DataState loading={topicLoading} hasData={hasItems} noDataMessage={TEXTS.noTopicItems}>
         <AudioItemList
           items={items}

@@ -6,8 +6,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/features/auth/use-auth-store', () => ({
-  useAuthStore: (selector: (state: { userId: string }) => unknown) =>
-    selector({ userId: 'u1' }),
+  useAuthStore: (selector: (state: { userId: string }) => unknown) => selector({ userId: 'u1' }),
 }));
 
 vi.mock('@/database/state/data-store', () => ({
@@ -27,7 +26,12 @@ vi.mock('@/routing/data-navigation', () => ({
 }));
 
 vi.mock('@/components/UI/OverviewCard', () => ({
-  default: ({ children }: any) => <div>{children}</div>,
+  default: ({ title, children }: any) => (
+    <div>
+      <h1>{title}</h1>
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/UI/StackedList', () => ({

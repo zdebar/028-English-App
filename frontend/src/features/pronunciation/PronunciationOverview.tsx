@@ -22,28 +22,23 @@ const CATEGORY_HEADING_CLASS_NAME =
 
 export default function PronunciationOverview() {
   const userId = useAuthStore((state) => state.userId);
-  const { data: packageData, loading, error } = useCurrentUserDataPackage(
-    userId,
-    { kind: 'pronunciation-overview' },
-  );
+  const {
+    data: packageData,
+    loading,
+    error,
+  } = useCurrentUserDataPackage(userId, { kind: 'pronunciation-overview' });
   const closeRoute = useRouteClose(ROUTES.home);
   const data = packageData ?? [];
   const hasData = data.length > 0;
-  const categoriesWithGroups = CONTRAST_CLASS_PRESENTATION
-    .map((category) => ({
-      category,
-      groups: data.filter((group) => group.contrast_class === category.key),
-    }))
-    .filter(({ groups }) => groups.length > 0);
+  const categoriesWithGroups = CONTRAST_CLASS_PRESENTATION.map((category) => ({
+    category,
+    groups: data.filter((group) => group.contrast_class === category.key),
+  })).filter(({ groups }) => groups.length > 0);
 
   useQueryErrorToast(error, 'Failed to fetch pronunciation overview');
 
   return (
-    <OverviewCard
-      buttonTitle={TEXTS.pronunciationPractice}
-      onClose={closeRoute}
-      showResetAction={false}
-    >
+    <OverviewCard title={TEXTS.pronunciationPractice} onClose={closeRoute}>
       <DataState loading={loading} hasData={hasData} noDataMessage={TEXTS.noPronunciationGroups}>
         <StackedList>
           {categoriesWithGroups.map(({ category, groups }) => (
@@ -89,8 +84,5 @@ export default function PronunciationOverview() {
 function splitContrastName(groupName: string): readonly [string, string] | null {
   const separatorIndex = groupName.indexOf('|');
   if (separatorIndex < 0) return null;
-  return [
-    groupName.slice(0, separatorIndex).trim(),
-    groupName.slice(separatorIndex + 1).trim(),
-  ];
+  return [groupName.slice(0, separatorIndex).trim(), groupName.slice(separatorIndex + 1).trim()];
 }

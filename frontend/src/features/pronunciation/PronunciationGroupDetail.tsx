@@ -5,7 +5,11 @@ import AudioItemList from '@/components/UI/AudioItemList';
 import { ListButton } from '@/components/UI/buttons/ListButton';
 import { ROUTES } from '@/config/routes.config';
 import { useAudioManager } from '@/features/audio/use-audio-manager';
-import { getItemAudioSources, isAudioPlayable, playAudioWithToast } from '@/features/audio/audio.utils';
+import {
+  getItemAudioSources,
+  isAudioPlayable,
+  playAudioWithToast,
+} from '@/features/audio/audio.utils';
 import type { AudioPlaybackResult } from '@/features/audio/use-audio-playback';
 import { AudioItemListControls } from '@/features/audio/AudioItemListControls';
 import { useQueryErrorToast } from '@/features/logging/use-query-error-toast';
@@ -31,19 +35,18 @@ export default function PronunciationGroupDetail({
   const closeRoute = useRouteClose(ROUTES.pronunciationGroups);
   const { groupId: groupIdText } = useParams<{ groupId: string }>();
   const validGroupId = parseGroupId(groupIdText);
-  const selectionStorageKey =
-    `pronunciation_group_selected_words_${userId ?? 'guest'}_${validGroupId ?? 'unknown'}`;
-  const { data: packageData, loading, error } = useCurrentUserDataPackage(userId, {
+  const selectionStorageKey = `pronunciation_group_selected_words_${userId ?? 'guest'}_${validGroupId ?? 'unknown'}`;
+  const {
+    data: packageData,
+    loading,
+    error,
+  } = useCurrentUserDataPackage(userId, {
     kind: 'pronunciation-detail',
     groupId: validGroupId ?? 0,
   });
   const data = packageData ?? null;
   const audios = useMemo(() => getItemAudioSources(data?.items ?? []), [data]);
-  const {
-    playAudio,
-    stopAudio,
-    isAudioReady,
-  } = useAudioManager(audios, audioCacheSnapshot);
+  const { playAudio, stopAudio, isAudioReady } = useAudioManager(audios, audioCacheSnapshot);
   usePronunciationGroupNavigation(validGroupId, loading, userId, data, navigate);
 
   useQueryErrorToast(error, 'Failed to fetch pronunciation group detail');
@@ -99,9 +102,7 @@ const RANDOM_WORD_REVEAL_TIMEOUT_MS = 5000;
 const EMPTY_SELECTED_ITEM_IDS: number[] = [];
 const EMPTY_PRONUNCIATION_ITEMS: PronunciationGroupDetailType['items'] = [];
 
-function chooseRandomItem(
-  items: readonly UserItemLocal[],
-): UserItemLocal | null {
+function chooseRandomItem(items: readonly UserItemLocal[]): UserItemLocal | null {
   if (items.length === 0) return null;
   return items[Math.floor(Math.random() * items.length)] ?? null;
 }
@@ -126,9 +127,7 @@ function RandomPronunciationPractice({
   const [phase, setPhase] = useState<RandomWordPhase>('initial');
   const [selectedItem, setSelectedItem] = useState<UserItemLocal | null>(null);
   const itemSetKey = items.map((item) => item.item_id).join(',');
-  const playableItems = items.filter((item) =>
-    isAudioPlayable(item.audio, isAudioReady),
-  );
+  const playableItems = items.filter((item) => isAudioPlayable(item.audio, isAudioReady));
 
   useEffect(() => {
     setPhase('initial');
@@ -185,11 +184,7 @@ function RandomPronunciationPractice({
     );
   }
 
-  return (
-    <div className="pronunciation-item-list flex flex-col gap-1">
-      {buttonContent}
-    </div>
-  );
+  return <div className="pronunciation-item-list flex flex-col gap-1">{buttonContent}</div>;
 }
 
 function SelectAllWordsCheckbox({
@@ -249,8 +244,8 @@ function PronunciationGroupItems({
     [isAudioReady, items],
   );
   const selectedPlayableItems = playableItems.filter((item) => selectedItemIdSet.has(item.item_id));
-  const allItemsSelected = playableItems.length > 0 &&
-    selectedPlayableItems.length === playableItems.length;
+  const allItemsSelected =
+    playableItems.length > 0 && selectedPlayableItems.length === playableItems.length;
   const someItemsSelected = selectedPlayableItems.length > 0 && !allItemsSelected;
 
   useEffect(() => {
@@ -262,10 +257,7 @@ function PronunciationGroupItems({
     });
   }, [items, setSelectedItemIds]);
 
-  useEffect(
-    () => () => stopAudio(),
-    [stopAudio],
-  );
+  useEffect(() => () => stopAudio(), [stopAudio]);
 
   const toggleAllItems = (checked: boolean) => {
     stopAudio();
@@ -400,11 +392,10 @@ function PronunciationGroupOverviewCard({
   const items = data?.items ?? EMPTY_PRONUNCIATION_ITEMS;
   return (
     <OverviewCard
-      buttonTitle={data?.group.name}
+      title={data?.group.name}
       loading={loading}
       onClose={closeRoute}
       className="card-height min-h-card"
-      showResetAction={false}
       titleAlignment="center"
     >
       <DataState

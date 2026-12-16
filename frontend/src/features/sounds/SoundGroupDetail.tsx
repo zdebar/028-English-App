@@ -25,7 +25,11 @@ export default function SoundGroupDetail({
   const { groupId: groupIdText } = useParams<{ groupId: string }>();
   const groupId = parseGroupId(groupIdText);
   const closeRoute = useRouteClose(ROUTES.sounds);
-  const { data: packageData, loading, error } = useCurrentUserDataPackage(userId, {
+  const {
+    data: packageData,
+    loading,
+    error,
+  } = useCurrentUserDataPackage(userId, {
     kind: 'sound-detail',
     groupId: groupId ?? 0,
   });
@@ -48,11 +52,10 @@ export default function SoundGroupDetail({
   const items = data?.items ?? [];
   return (
     <OverviewCard
-      buttonTitle={data?.group.name}
+      title={data?.group.name}
       loading={loading}
       onClose={closeRoute}
       className="card-height min-h-card"
-      showResetAction={false}
       titleAlignment="center"
     >
       <DataState loading={loading} hasData={Boolean(data)} noDataMessage={TEXTS.noSoundItems}>

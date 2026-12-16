@@ -5,6 +5,7 @@ import type { DisplayField } from '@/features/vocabulary/vocabulary.utils';
 import type { UserItemLocal } from '@/types/user-item.types';
 import CancelIcon from '@/components/UI/icons/CancelIcon';
 import { CardHeader } from '@/components/UI/CardHeader';
+import CardHeaderTitle from '@/components/UI/CardHeaderTitle';
 import BilingualItemButton from '@/components/UI/buttons/BilingualItemButton';
 import { DataState } from '@/components/UI/DataState';
 import Card from '@/components/UI/Card';
@@ -54,13 +55,16 @@ export default function VocabularyList({
 
   return (
     <Card>
-      <CardHeader onClose={onClose}>
+      <div className="flex flex-col gap-1">
+        <CardHeader onClose={onClose}>
+          <CardHeaderTitle>{TEXTS.vocabularyOverview}</CardHeaderTitle>
+        </CardHeader>
         <DirectionToggle
           value={displayField}
           onChange={setDisplayField}
           className="h-button flex grow items-center border border-dashed"
         />
-      </CardHeader>
+      </div>
       <div className="relative w-full py-1">
         <label htmlFor="vocabulary-search" className="sr-only">
           {TEXTS.enterPrompt}

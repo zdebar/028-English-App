@@ -1,4 +1,5 @@
 import Card from '@/components/UI/Card';
+import CardHeaderTitle from '@/components/UI/CardHeaderTitle';
 import CloseButton from '@/components/UI/buttons/CloseButton';
 import StyledButton from '@/components/UI/buttons/StyledButton';
 import ChevronRightIcon from '@/components/UI/icons/ChevronRightIcon';
@@ -41,13 +42,7 @@ export default function PronunciationSoundDetailCard({
   return (
     <Card className="card-height gap-1">
       <div className="h-button flex w-full shrink-0 items-center gap-1">
-        <StyledButton
-          className="h-button grow justify-center px-4 text-center"
-          aria-label={`IPA ${sound.name}`}
-          disabled
-        >
-          {sound.name}
-        </StyledButton>
+        <CardHeaderTitle alignment="center">{sound.name}</CardHeaderTitle>
         <CloseButton onClick={onClose} />
       </div>
       <div className="flex min-h-0 grow items-start overflow-auto p-4 text-left">
@@ -120,7 +115,9 @@ function highlightSoundOccurrences(
   }));
 }
 
-function getPronunciationSegmentClassName(segment: HighlightedPronunciationSegment): string | undefined {
+function getPronunciationSegmentClassName(
+  segment: HighlightedPronunciationSegment,
+): string | undefined {
   if (segment.isHighlighted) return 'text-blue-600 dark:text-blue-400';
   if (segment.kind === 'marker') return 'opacity-60';
   if (segment.kind === 'unknown') return 'underline decoration-dotted underline-offset-2';

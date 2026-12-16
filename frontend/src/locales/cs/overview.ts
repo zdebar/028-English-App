@@ -26,9 +26,7 @@ export const OVERVIEW_TEXTS = {
   resetSoundTitle: 'Restartovat hlásku',
   resetSoundDescription: 'Opravdu chcete restartovat pokrok příkladů této hlásky?',
   noTopicItems: 'V tomto tématu nejsou žádné položky.',
-  resetTopicTitle: 'Restartovat téma',
-  resetTopicDescription:
-    'Opravdu chcete restartovat pokrok všech položek tohoto tématu? Tuto akci nelze vrátit zpět.',
+  restartTopicDirectionTitle: 'Restartovat pokrok tématu',
 
   // Privacy Policy Page
   privacyPolicy: 'Zásady ochrany osobních údajů',

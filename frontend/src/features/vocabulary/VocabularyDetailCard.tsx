@@ -79,20 +79,17 @@ export default function VocabularyDetailCard({
   const baseProperties = getBaseProperties(selectedWord);
   const directionSections = getDirectionSections(selectedWord);
   const [pronunciationIndex, setPronunciationIndex] = useState<number | null>(null);
-  const pronunciationSegments = splitPronunciationIntoSegments(cardValues.pronunciation, soundGroups);
+  const pronunciationSegments = splitPronunciationIntoSegments(
+    cardValues.pronunciation,
+    soundGroups,
+  );
   const pronunciationSounds = getUniquePronunciationSounds(
     getSoundsFromPronunciationSegments(pronunciationSegments),
   );
 
-  const {
-    playAudio,
-    isAudioReady,
-  } = useAudioManager(cardValues.audio, audioCacheSnapshot);
+  const { playAudio, isAudioReady } = useAudioManager(cardValues.audio, audioCacheSnapshot);
   const showToast = useToastStore((state) => state.showToast);
-  const audioControlsDisabled = isVocabularyAudioDisabled(
-    selectedWord,
-    isAudioReady,
-  );
+  const audioControlsDisabled = isVocabularyAudioDisabled(selectedWord, isAudioReady);
 
   const { isNoteVisible, noteData, openNote, closeNote } = useNoteViewer(notes);
 
@@ -113,10 +110,9 @@ export default function VocabularyDetailCard({
 
   return (
     <OverviewCard
-      buttonTitle={cardValues.title}
+      title={cardValues.title}
       onClose={onClose}
       className="bottom-controls-clearance relative"
-      showResetAction={false}
     >
       <VocabularyDetailContent
         pronunciationSounds={pronunciationSounds}
@@ -155,36 +151,44 @@ function getDirectionSections(
   selectedWord: UserItemLocal | null,
 ): readonly VocabularyDirectionSection[] {
   const enabledDirections = new Set(getEnabledReviewDirections(selectedWord ? [selectedWord] : []));
-  return ([
-    {
-      title: lowercaseInitial(TEXTS.directionCzToEn),
-      direction: 'cz_to_en',
-      properties: [
-        {
-          label: lowercaseInitial(TEXTS.progress),
-          value: formatProgress(selectedWord?.progress_cz_to_en),
-        },
-        {
-          label: lowercaseInitial(TEXTS.practiceSchedule),
-          value: formatPracticeSchedule(
-            selectedWord?.next_at_cz_to_en,
-            selectedWord?.mastered_at_cz_to_en,
-          ),
-        },
-      ],
-    },
-    {
-      title: lowercaseInitial(TEXTS.directionEnToCz),
-      direction: 'en_to_cz',
-      properties: [
-        { label: lowercaseInitial(TEXTS.progress), value: formatProgress(selectedWord?.progress_en_to_cz) },
-        {
-          label: lowercaseInitial(TEXTS.practiceSchedule),
-          value: formatPracticeSchedule(selectedWord?.next_at_en_to_cz, selectedWord?.mastered_at_en_to_cz),
-        },
-      ],
-    },
-  ] as const).filter((section) => enabledDirections.has(section.direction));
+  return (
+    [
+      {
+        title: lowercaseInitial(TEXTS.directionCzToEn),
+        direction: 'cz_to_en',
+        properties: [
+          {
+            label: lowercaseInitial(TEXTS.progress),
+            value: formatProgress(selectedWord?.progress_cz_to_en),
+          },
+          {
+            label: lowercaseInitial(TEXTS.practiceSchedule),
+            value: formatPracticeSchedule(
+              selectedWord?.next_at_cz_to_en,
+              selectedWord?.mastered_at_cz_to_en,
+            ),
+          },
+        ],
+      },
+      {
+        title: lowercaseInitial(TEXTS.directionEnToCz),
+        direction: 'en_to_cz',
+        properties: [
+          {
+            label: lowercaseInitial(TEXTS.progress),
+            value: formatProgress(selectedWord?.progress_en_to_cz),
+          },
+          {
+            label: lowercaseInitial(TEXTS.practiceSchedule),
+            value: formatPracticeSchedule(
+              selectedWord?.next_at_en_to_cz,
+              selectedWord?.mastered_at_en_to_cz,
+            ),
+          },
+        ],
+      },
+    ] as const
+  ).filter((section) => enabledDirections.has(section.direction));
 }
 
 function isVocabularyAudioDisabled(
@@ -378,7 +382,11 @@ function VocabularyDetailContent({
 
   return (
     <>
-      <VocabularyDetails baseProperties={baseProperties} directionSections={directionSections} onReset={onReset} />
+      <VocabularyDetails
+        baseProperties={baseProperties}
+        directionSections={directionSections}
+        onReset={onReset}
+      />
       <VocabularyAudioControls
         selectedWord={selectedWord}
         audioControlsDisabled={audioControlsDisabled}

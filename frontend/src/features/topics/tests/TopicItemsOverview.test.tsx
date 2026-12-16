@@ -43,7 +43,8 @@ vi.mock('@/database/state/data-store', () => ({
     userId: mocks.userId,
     status: mocks.state.topicLoading ? 'loading' : 'ready',
     error: mocks.state.topicError ?? null,
-    data: request.topicId === 2 ? { topic: mocks.state.topic, items: mocks.state.items } : undefined,
+    data:
+      request.topicId === 2 ? { topic: mocks.state.topic, items: mocks.state.items } : undefined,
   }),
 }));
 
@@ -71,8 +72,10 @@ vi.mock('@/locales/cs', () => ({
     loadingError: 'Loading error',
     resetProgressSuccessToast: 'Reset success',
     resetProgressErrorToast: 'Reset error',
-    resetTopicTitle: 'Reset topic',
-    resetTopicDescription: 'Reset topic description',
+    restartTopicDirectionTitle: 'Restart topic progress',
+    restartDirectionProgressDescription: 'Reset one direction?',
+    restartProgressCzToEn: 'Reset CZ to EN',
+    restartProgressEnToCz: 'Reset EN to CZ',
     noTopicItems: 'No topic items',
     noAudio: 'No audio',
   },
@@ -99,23 +102,22 @@ vi.mock('@/components/UI/buttons/CloseButton', () => ({
 }));
 
 vi.mock('@/components/UI/OverviewCard', () => ({
-  default: ({ children, buttonTitle, onClose, handleReset }: any) => (
+  default: ({ children, title, onClose }: any) => (
     <div>
-      <div>{buttonTitle}</div>
+      <h1>{title}</h1>
       <button data-testid="close-button" onClick={onClose}>
         close
       </button>
-      <button
-        data-testid="reset-button"
-        disabled={!handleReset}
-        onClick={() => {
-          handleReset?.();
-        }}
-      >
-        reset
-      </button>
       {children}
     </div>
+  ),
+}));
+
+vi.mock('@/features/modal/ButtonWithModal', () => ({
+  default: ({ children, onConfirm, className }: any) => (
+    <button className={className} onClick={() => onConfirm?.()}>
+      {children}
+    </button>
   ),
 }));
 
@@ -254,34 +256,57 @@ describe('TopicItemsOverview', () => {
     expect(mocks.playAudio).not.toHaveBeenCalled();
   });
 
-  it('resets topic items and shows success toast', async () => {
+  it('resets topic items in the selected direction and shows success toast', async () => {
+    mocks.state.items = [
+      {
+        item_id: 10,
+        czech: 'ahoj',
+        english: 'hello',
+        audio: null,
+        is_cz_to_en_enabled: true,
+        is_en_to_cz_enabled: true,
+      },
+    ];
     vi.mocked(UserItem.resetItemsByTopicId).mockResolvedValue(3);
 
     render(<TopicItemsOverview />);
 
-    fireEvent.click(screen.getByTestId('reset-button'));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset CZ to EN' }));
 
     await waitFor(() => {
-      expect(UserItem.resetItemsByTopicId).toHaveBeenCalledWith('u1', 2);
-      expect(mocks.reportInfo).toHaveBeenCalledWith('Reset 3 items in topic 2');
+      expect(UserItem.resetItemsByTopicId).toHaveBeenCalledWith('u1', 2, 'cz_to_en');
+      expect(mocks.reportInfo).toHaveBeenCalledWith(
+        'Topic 2 cz_to_en reset completed: 3 items reset.',
+      );
       expect(mocks.showToast).toHaveBeenCalledWith('Reset success', 'success');
     });
   });
 
-  it('allows reset independently of practice lessons', () => {
-    mocks.state.topic = { id: 2, name: 'Letters' };
+  it('shows a reset button for each enabled topic direction', () => {
+    mocks.state.items = [{ item_id: 10, is_cz_to_en_enabled: false, is_en_to_cz_enabled: true }];
 
     render(<TopicItemsOverview />);
 
-    expect((screen.getByTestId('reset-button') as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Reset CZ to EN' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Reset EN to CZ' })).toBeTruthy();
   });
 
   it('shows toast and logs error when reset fails', async () => {
+    mocks.state.items = [
+      {
+        item_id: 10,
+        czech: 'ahoj',
+        english: 'hello',
+        audio: null,
+        is_cz_to_en_enabled: true,
+        is_en_to_cz_enabled: true,
+      },
+    ];
     vi.mocked(UserItem.resetItemsByTopicId).mockRejectedValue(new Error('boom'));
 
     render(<TopicItemsOverview />);
 
-    fireEvent.click(screen.getByTestId('reset-button'));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset CZ to EN' }));
 
     await waitFor(() => {
       expect(mocks.showToast).toHaveBeenCalledWith('Reset error', 'error');

@@ -2,27 +2,33 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 function createGrammarTopicData() {
-  return [{
-    id: 1,
-    name: 'Present Simple',
-    note: null,
-    sort_order: 1,
-    groups: [{
-      id: 8,
-      kind: 'group',
-      name: 'Reported speech',
+  return [
+    {
+      id: 1,
+      name: 'Present Simple',
       note: null,
-      grammar_topic_id: 1,
       sort_order: 1,
-      chunks: [{
-        id: 9,
-        name: 'Reported speech forms',
-        note: null,
-        items: [],
-        sort_order: 1,
-      }],
-    }],
-  }];
+      groups: [
+        {
+          id: 8,
+          kind: 'group',
+          name: 'Reported speech',
+          note: null,
+          grammar_topic_id: 1,
+          sort_order: 1,
+          chunks: [
+            {
+              id: 9,
+              name: 'Reported speech forms',
+              note: null,
+              items: [],
+              sort_order: 1,
+            },
+          ],
+        },
+      ],
+    },
+  ];
 }
 
 function openReportedSpeechReset(): void {
@@ -122,14 +128,11 @@ vi.mock('@/components/UI/DelayedNotification', () => ({
 }));
 
 vi.mock('@/components/UI/OverviewCard', () => ({
-  default: ({ buttonTitle, onClose, handleReset, children }: any) => (
+  default: ({ title, onClose, children }: any) => (
     <div>
-      <div>{buttonTitle}</div>
+      <h1>{title}</h1>
       <button data-testid="overview-close" onClick={onClose}>
         close
-      </button>
-      <button data-testid="overview-reset" disabled={!handleReset} onClick={() => handleReset?.()}>
-        reset
       </button>
       {children}
     </div>
@@ -140,13 +143,21 @@ vi.mock('@/features/grammar/GrammarDetailCard', () => ({
   default: ({ grammar, onClose, onReset }: any) => (
     <div>
       <div>{grammar.name}</div>
-      <button data-testid="grammar-reset-cz" onClick={() => onReset?.(grammar.chunks[0].id, 'cz_to_en')}>
+      <button
+        data-testid="grammar-reset-cz"
+        onClick={() => onReset?.(grammar.chunks[0].id, 'cz_to_en')}
+      >
         Czech to English
       </button>
-      <button data-testid="grammar-reset-en" onClick={() => onReset?.(grammar.chunks[0].id, 'en_to_cz')}>
+      <button
+        data-testid="grammar-reset-en"
+        onClick={() => onReset?.(grammar.chunks[0].id, 'en_to_cz')}
+      >
         English to Czech
       </button>
-      <button data-testid="grammar-detail-close" onClick={onClose}>close</button>
+      <button data-testid="grammar-detail-close" onClick={onClose}>
+        close
+      </button>
     </div>
   ),
 }));
