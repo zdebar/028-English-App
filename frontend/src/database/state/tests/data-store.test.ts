@@ -102,6 +102,11 @@ describe('central data manager', () => {
 
   it('prepares and reuses a package, then updates its subscribers after a committed delta', async () => {
     mocks.rows.user_items.push({ ...createUserItem(), note_id: 8 });
+    mocks.rows.user_lessons.push({
+      user_id: 'u1',
+      id: 1,
+      started_at: config.database.nullReplacementDate,
+    });
     await initializeDataManager('u1');
 
     const initialPackage = await ensureDataPackage('u1', { kind: 'vocabulary' });
@@ -242,6 +247,11 @@ describe('central data manager', () => {
   it('broadcasts deltas and applies matching cross-tab messages', async () => {
     vi.stubGlobal('BroadcastChannel', FakeBroadcastChannel);
     mocks.rows.user_items.push({ ...createUserItem(), note_id: 9 });
+    mocks.rows.user_lessons.push({
+      user_id: 'u1',
+      id: 1,
+      started_at: config.database.nullReplacementDate,
+    });
     await initializeDataManager('u1');
     await ensureDataPackage('u1', { kind: 'vocabulary' });
     const channel = FakeBroadcastChannel.instances[0];

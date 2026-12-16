@@ -28,6 +28,12 @@ export default function SoundsOverview() {
   const { data } = useCurrentUserDataPackage(userId, { kind: 'sounds-overview' });
   const closeRoute = useRouteClose(ROUTES.overviews);
   const sounds = data ?? [];
+  const categoriesWithSounds = SOUND_CATEGORY_PRESENTATION
+    .map((category) => ({
+      category,
+      sounds: sounds.filter((sound) => sound.sound_category === category.key),
+    }))
+    .filter(({ sounds: categorySounds }) => categorySounds.length > 0);
 
   return (
     <OverviewCard
@@ -36,11 +42,11 @@ export default function SoundsOverview() {
       showResetAction={false}
     >
       <StackedList>
-        {SOUND_CATEGORY_PRESENTATION.map((category) => (
+        {categoriesWithSounds.map(({ category, sounds: categorySounds }) => (
           <SoundCategoryRow
             key={category.key}
             category={category}
-            sounds={sounds.filter((sound) => sound.sound_category === category.key)}
+            sounds={categorySounds}
           />
         ))}
       </StackedList>
