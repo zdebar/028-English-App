@@ -1,7 +1,6 @@
 import { db } from '@/database/models/db';
 import AudioMetadata from '@/database/models/audio-metadata';
 import AudioRecord from '@/database/models/audio-records';
-import Lessons from '@/database/models/lessons';
 import Levels from '@/database/models/levels';
 import SyncMetadata from '@/database/models/metadata';
 import UserItem from '@/database/models/user-items';
@@ -19,7 +18,6 @@ export function initDbMappings(): void {
   db.user_items.mapToClass(UserItem);
   db.notes.mapToClass(Notes);
   db.levels.mapToClass(Levels);
-  db.lessons.mapToClass(Lessons);
   db.audio_records.mapToClass(AudioRecord);
   db.audio_metadata.mapToClass(AudioMetadata);
   db.metadata.mapToClass(SyncMetadata);

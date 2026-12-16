@@ -26,7 +26,7 @@ vi.mock('@/config/config', () => ({
 }));
 
 vi.mock('@/database/sync/data-sync', () => ({
-  DATA_SYNC_TABLES: ['Groups', 'GroupItems', 'GroupRelations', 'Levels', 'Lessons', 'Notes', 'UserItems', 'UserLessons'],
+  DATA_SYNC_TABLES: ['Groups', 'GroupItems', 'GroupRelations', 'Levels', 'Notes', 'UserItems', 'UserLessons'],
   syncDataTables: (...args: unknown[]) => mocks.syncDataTables(...args),
   dataSyncBeforeSessionEnd: (...args: unknown[]) => mocks.dataSyncBeforeSessionEnd(...args),
 }));
@@ -61,7 +61,7 @@ vi.mock('@/locales/cs', () => ({
 
 import { usePeriodicSync } from '@/features/synchronization/use-periodic-sync';
 
-const syncTables = ['Groups', 'GroupItems', 'GroupRelations', 'Levels', 'Lessons', 'Notes', 'UserItems', 'UserLessons'];
+const syncTables = ['Groups', 'GroupItems', 'GroupRelations', 'Levels', 'Notes', 'UserItems', 'UserLessons'];
 const isolatedManagers: SyncManager[] = [];
 
 describe('usePeriodicSync', () => {

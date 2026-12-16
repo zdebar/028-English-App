@@ -2,7 +2,6 @@ import { initDbMappings } from '@/database/models/db-init';
 import GroupItem from '@/database/models/group-items';
 import GroupRelation from '@/database/models/group-relations';
 import Groups from '@/database/models/groups';
-import Lessons from '@/database/models/lessons';
 import Levels from '@/database/models/levels';
 import Notes from '@/database/models/notes';
 import UserItem from '@/database/models/user-items';
@@ -20,7 +19,6 @@ export const DATA_SYNC_TABLES = [
   'GroupItems',
   'GroupRelations',
   'Levels',
-  'Lessons',
   'Notes',
   'UserItems',
   'UserLessons',
@@ -96,7 +94,6 @@ function getSyncTasks(userId: string) {
     { table: 'GroupItems', sync: () => GroupItem.syncFromRemote() },
     { table: 'GroupRelations', sync: () => GroupRelation.syncFromRemote() },
     { table: 'Levels', sync: () => Levels.syncFromRemote() },
-    { table: 'Lessons', sync: () => Lessons.syncFromRemote() },
     { table: 'Notes', sync: () => Notes.syncFromRemote() },
     { table: 'UserItems', sync: () => UserItem.syncFromRemote(userId) },
     { table: 'UserLessons', sync: () => UserLesson.syncFromRemote(userId) },

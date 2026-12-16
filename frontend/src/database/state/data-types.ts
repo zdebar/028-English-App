@@ -1,5 +1,4 @@
 import type {
-  LessonType,
   LevelType,
   NoteType,
   UserLessonType,
@@ -90,7 +89,6 @@ export type CachedDataPackage = Readonly<{
 
 export type AppDataSnapshot = Readonly<{
   levels: readonly LevelType[];
-  lessons: readonly LessonType[];
   notes: readonly NoteType[];
   groups: readonly GroupType[];
   group_items: readonly GroupItemType[];
@@ -106,7 +104,6 @@ export type TableChanges<Row, Key> = Readonly<{
 
 export type AppDataChanges = Readonly<{
   levels?: TableChanges<LevelType, number>;
-  lessons?: TableChanges<LessonType, number>;
   notes?: TableChanges<NoteType, number>;
   groups?: TableChanges<GroupType, number>;
   group_items?: TableChanges<GroupItemType, number>;
@@ -151,7 +148,7 @@ export type ReviewAvailability = Readonly<{
 }>;
 export type ReviewArrays = Readonly<Record<ReviewKind, readonly PracticeDeckItem[]>>;
 export type PreparedInitialLesson = Readonly<{
-  lesson: LessonType | null;
+  lesson: UserLessonType | null;
   items: UserItemLocal[];
   entries: Array<ResolvedPracticeEntry<UserItemLocal>>;
   grammar: GrammarChunkWithExamples | null;
@@ -170,7 +167,6 @@ export type ReviewDeckData = Readonly<{
 
 export const EMPTY_APP_DATA: AppDataSnapshot = {
   levels: [],
-  lessons: [],
   notes: [],
   groups: [],
   group_items: [],

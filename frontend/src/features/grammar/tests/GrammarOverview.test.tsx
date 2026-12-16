@@ -121,18 +121,6 @@ vi.mock('@/components/UI/DelayedNotification', () => ({
   default: ({ message }: any) => <div>{message}</div>,
 }));
 
-vi.mock('@/components/UI/PropertyView', () => ({
-  default: ({ label, value }: any) => (
-    <div>
-      {label}:{value}
-    </div>
-  ),
-}));
-
-vi.mock('@/features/help/HelpButton', () => ({
-  default: () => <div data-testid="help-button" />,
-}));
-
 vi.mock('@/components/UI/OverviewCard', () => ({
   default: ({ buttonTitle, onClose, handleReset, children }: any) => (
     <div>

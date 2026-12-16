@@ -8,11 +8,6 @@ vi.mock('@/config/config', () => ({
   },
 }));
 
-vi.mock('@/locales/cs', () => ({
-  TEXTS: {
-    more: 'další',
-  },
-}));
 
 import {
   compareCzechStrings,

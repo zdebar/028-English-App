@@ -28,7 +28,6 @@ vi.mock('@/database/models/user-lessons', () => ({
     completeLesson: (...args: unknown[]) => mocks.completeLesson(...args),
   },
 }));
-vi.mock('@/database/models/lessons', () => ({ default: { getById: vi.fn() } }));
 vi.mock('@/database/models/user-items', () => ({
   default: {
     savePracticeDeck: vi.fn(),

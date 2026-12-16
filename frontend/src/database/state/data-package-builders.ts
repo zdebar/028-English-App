@@ -35,23 +35,21 @@ export type DataPackageDependencies = Readonly<{
 
 // -- Package dependencies and dispatch --
 const USER_TABLES = ['user_items', 'user_lessons'] as const;
-const ITEM_TABLES = ['user_items', 'user_lessons', 'lessons', 'groups', 'group_items'] as const;
-const GRAMMAR_TABLES = ['user_items', 'user_lessons', 'lessons', 'groups', 'group_items', 'group_relations'] as const;
+const ITEM_TABLES = ['user_items', 'user_lessons', 'groups', 'group_items'] as const;
+const GRAMMAR_TABLES = ['user_items', 'user_lessons', 'groups', 'group_items', 'group_relations'] as const;
 const SOUND_TABLES = ['user_items', 'user_lessons', 'groups', 'group_items'] as const;
 const PRONUNCIATION_TABLES = ['user_items', 'user_lessons', 'groups', 'group_items', 'group_relations'] as const;
-const REVIEW_TABLES = ['user_items', 'user_lessons', 'lessons', 'notes', 'groups', 'group_items', 'group_relations'] as const;
+const REVIEW_TABLES = ['user_items', 'user_lessons', 'notes', 'groups', 'group_items', 'group_relations'] as const;
 const INITIAL_TRAINING_TABLES = [
   'user_items',
   'user_lessons',
   'notes',
-  'lessons',
   'groups',
   'group_items',
   'group_relations',
 ] as const;
 const SHARED_TABLES = [
   'levels',
-  'lessons',
   'notes',
   'groups',
   'group_items',
@@ -244,7 +242,7 @@ function enrichEntries(
   entries: readonly PracticeDeckEntry[],
 ): PracticeDeckEntry[] {
   return entries.map(({ item }) => {
-    const lesson = state.lessons.find((entry) => entry.id === item.lesson_id);
+    const lesson = state.user_lessons.find((entry) => entry.user_id === userId && entry.id === item.lesson_id);
     const grammar = selectPracticeGrammarContext(state, userId, lesson?.group_id).grammar;
     return {
       item,

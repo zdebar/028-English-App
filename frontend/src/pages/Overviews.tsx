@@ -27,6 +27,11 @@ export default function Overviews(): JSX.Element {
     TEXTS.vocabularyOverviewTooltip,
     TEXTS.noStartedVocabulary,
   );
+  const soundsButton = getOverviewButtonState(
+    availability.sounds,
+    TEXTS.soundsOverview,
+    TEXTS.noSounds,
+  );
   return (
     <div className="card-width grow-0 gap-1">
       <h1 className="sr-only">{TEXTS.overviews}</h1>
@@ -35,7 +40,7 @@ export default function Overviews(): JSX.Element {
           <NavigationButton
             className="h-button w-full"
             to={ROUTES.sounds}
-            title={TEXTS.soundsOverview}
+            {...soundsButton}
           >
             <MenuButtonText>{TEXTS.soundsOverview}</MenuButtonText>
           </NavigationButton>

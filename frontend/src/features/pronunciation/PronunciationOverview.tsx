@@ -29,6 +29,12 @@ export default function PronunciationOverview() {
   const closeRoute = useRouteClose(ROUTES.home);
   const data = packageData ?? [];
   const hasData = data.length > 0;
+  const categoriesWithGroups = CONTRAST_CLASS_PRESENTATION
+    .map((category) => ({
+      category,
+      groups: data.filter((group) => group.contrast_class === category.key),
+    }))
+    .filter(({ groups }) => groups.length > 0);
 
   useQueryErrorToast(error, 'Failed to fetch pronunciation overview');
 
@@ -40,11 +46,11 @@ export default function PronunciationOverview() {
     >
       <DataState loading={loading} hasData={hasData} noDataMessage={TEXTS.noPronunciationGroups}>
         <StackedList>
-          {CONTRAST_CLASS_PRESENTATION.map((category) => (
-            <section key={category.title} className="flex flex-col gap-1">
+          {categoriesWithGroups.map(({ category, groups }) => (
+            <section key={category.key} className="flex flex-col gap-1">
               <div className={CATEGORY_HEADING_CLASS_NAME}>{category.title}</div>
               <div className="grid grid-cols-2 gap-1 min-[480px]:grid-cols-4">
-                {data.filter((group) => group.contrast_class === category.key).map((group) => {
+                {groups.map((group) => {
                   const contrastName = splitContrastName(group.name);
                   return (
                     <NavigationButton

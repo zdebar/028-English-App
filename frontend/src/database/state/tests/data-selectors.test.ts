@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { selectPreparedInitialLesson, selectReviewArrays, selectReviewDeck, selectTopicOverview } from '../data-selectors';
+import {
+  selectPreparedInitialLesson,
+  selectReviewArrays,
+  selectReviewDeck,
+  selectStartedGroups,
+  selectTopicOverview,
+} from '../data-selectors';
 import { EMPTY_APP_DATA } from '../data-types';
 import type { AppDataSnapshot } from '../data-types';
-import type { LessonType } from '@/types/generic.types';
+import type { UserLessonType } from '@/types/generic.types';
 import type { GroupItemType, GroupType } from '@/types/table.types';
 import type { UserItemLocal } from '@/types/user-item.types';
 
@@ -12,22 +18,37 @@ describe('central data selectors', () => {
   it('derives started topic overviews from one snapshot', () => {
     const snapshot = createSnapshot({
       groups: [createGroup({ id: 4, type: 'topic' })],
-      group_items: [createMembership({ group_id: 4, item_id: 1 })],
-      user_items: [createItem({ item_id: 1, started_at: '2026-01-01T00:00:00.000Z' })],
-      user_lessons: [{ user_id: 'u1', lesson_id: 1, started_at: '2026-01-01T00:00:00.000Z' }],
+      group_items: [
+        createMembership({ group_id: 4, item_id: 1 }),
+        createMembership({ id: 2, group_id: 4, item_id: 2, sort_order: 2 }),
+      ],
+      user_items: [
+        createItem({ item_id: 1, started_at: '2026-01-01T00:00:00.000Z' }),
+        createItem({ item_id: 2, lesson_id: 2, started_at: '2026-01-01T00:00:00.000Z' }),
+      ],
+      user_lessons: [
+        createUserLesson({ started_at: '2026-01-01T00:00:00.000Z' }),
+        createUserLesson({ id: 2, started_at: '2026-01-01T00:00:00.000Z', deleted_at: '2026-01-02T00:00:00.000Z' }),
+      ],
     });
 
     expect(selectTopicOverview(snapshot, 'u1').map(({ id }) => id)).toEqual([4]);
+    expect(selectStartedGroups(snapshot, 'u1', 'topic')[0]?.examples.map(({ item_id }) => item_id)).toEqual([1]);
     expect(selectTopicOverview(snapshot, 'u2')).toEqual([]);
   });
 
   it('derives both review directions and builds a due deck from the arrays', () => {
     const snapshot = createSnapshot({
+      user_lessons: [
+        createUserLesson(),
+        createUserLesson({ id: 2, deleted_at: '2026-01-01T00:00:00.000Z' }),
+      ],
       user_items: [
         createItem({ item_id: 1, is_vocabulary: 1, next_at_cz_to_en: NULL_DATE, progress_cz_to_en: 0 }),
         createItem({ item_id: 2, is_vocabulary: 0, next_at_cz_to_en: '2026-01-01T00:00:00.000Z' }),
         createItem({ item_id: 3, deleted_at: '2026-01-01T00:00:00.000Z' }),
         createItem({ item_id: 4, user_id: 'u2' }),
+        createItem({ item_id: 5, lesson_id: 2 }),
       ],
     });
 
@@ -44,17 +65,14 @@ describe('central data selectors', () => {
   });
 
   it('prepares the next initial lesson and resolves its note from the snapshot', () => {
-    const lesson: LessonType = {
+    const lesson = createUserLesson({
       id: 1,
       name: 'Lesson 1',
-      note: null,
       level_id: 1,
-      group_id: null,
       sort_order: 1,
-      deleted_at: null,
-    };
+    });
     const snapshot = createSnapshot({
-      lessons: [lesson],
+      user_lessons: [lesson],
       notes: [{ id: 8, name: 'Note', note: 'Content', deleted_at: null, sort_order: 1 }],
       user_items: [createItem({ started_at: NULL_DATE, note_id: 8 })],
     });
@@ -121,6 +139,23 @@ function createItem(overrides: Partial<UserItemLocal> = {}): UserItemLocal {
     mastered_at_cz_to_en: NULL_DATE,
     next_at_en_to_cz: NULL_DATE,
     mastered_at_en_to_cz: NULL_DATE,
+    ...overrides,
+  };
+}
+
+function createUserLesson(overrides: Partial<UserLessonType> = {}): UserLessonType {
+  return {
+    user_id: 'u1',
+    id: 1,
+    name: 'Lesson',
+    note: null,
+    level_id: 1,
+    group_id: null,
+    sort_order: 1,
+    deleted_at: null,
+    started_at: NULL_DATE,
+    completed_at: null,
+    updated_at: '2026-01-01T00:00:00.000Z',
     ...overrides,
   };
 }

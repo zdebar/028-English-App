@@ -72,7 +72,7 @@ CREATE TABLE IF NOT EXISTS user_lessons (
   started_at TIMESTAMPTZ NOT NULL,
   completed_at TIMESTAMPTZ,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  PRIMARY KEY (user_id, lesson_id, started_at)
+  PRIMARY KEY (user_id, lesson_id)
 );
 
 CREATE INDEX IF NOT EXISTS idx_user_lessons_user_updated_at

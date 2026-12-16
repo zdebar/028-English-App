@@ -3,6 +3,7 @@ import { db } from '@/database/models/db';
 import { assertNonEmptyString } from '@/utils/assertions.utils';
 import { publishDataChanges } from '@/database/state/data-store';
 import type { AppDataChanges } from '@/database/state/data-types';
+import config from '@/config/config';
 
 /**
  * Atomically creates the anonymous-user progress fixture.
@@ -21,24 +22,23 @@ export async function simulateUserProgress(
     'rw',
     db.user_items,
     db.user_lessons,
-    db.lessons,
     db.levels,
     async () => {
       const items = await UserItem.getSimulationCandidates(userId);
       const simulation = await UserItem.simulateData(items, dateTime);
       const startedLessonIds = [...new Set(items.map((item) => item.lesson_id))];
-      const existingLessons = await db.user_lessons.where('user_id').equals(userId).toArray();
-      const existingLessonIds = new Set(existingLessons.map((lesson) => lesson.lesson_id));
-      const startedLessons = startedLessonIds
-        .filter((lessonId) => !existingLessonIds.has(lessonId))
-        .map((lessonId) => ({
-          user_id: userId,
-          lesson_id: lessonId,
+      const lessonIds = new Set(startedLessonIds);
+      const lessonRows = await db.user_lessons.where('user_id').equals(userId).toArray();
+      const startedLessons = lessonRows
+        .filter((lesson) =>
+          lessonIds.has(lesson.id) && lesson.started_at === config.database.nullReplacementDate,
+        )
+        .map((lesson) => ({
+          ...lesson,
           started_at: dateTime,
-          completed_at: null,
           updated_at: dateTime,
         }));
-      if (startedLessons.length > 0) await db.user_lessons.bulkAdd(startedLessons);
+      if (startedLessons.length > 0) await db.user_lessons.bulkPut(startedLessons);
       return { ...simulation, startedLessons };
     },
   );

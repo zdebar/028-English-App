@@ -6,15 +6,11 @@ export interface SyncEntityType {
   deleted_at: string | null;
 }
 
-// Backward-compatible alias used by older model typings.
-export interface RecordType extends SyncEntityType {}
-
 export interface LessonType extends SyncEntityType {
   level_id: number;
   group_id: number | null;
 }
 export interface LevelType extends SyncEntityType {}
-
 
 export interface NoteType extends Omit<SyncEntityType, 'sort_order'> {
   note: string;
@@ -36,31 +32,9 @@ export interface LevelOverviewType extends LevelType, ProgressCountsType {
   lessons: LessonOverviewType[];
 }
 
-export interface ReadyPracticeState {
-  grammarReviewReadyAt: string | null;
-  vocabularyReviewReadyAt: string | null;
-  grammarReviewDueCount: number;
-  vocabularyReviewDueCount: number;
-  nextReviewAt: string | null;
-}
-
-export interface UserInfoType {
-  id: string; // string for the user
-  name: string | null; // User's full name
-  email: string | null; // User's email address
-  picture_url: string | null; // URL to the user's profile picture
-}
-
-export interface UserLessonType {
+export interface UserLessonType extends LessonType {
   user_id: string;
-  lesson_id: number;
   started_at: string;
-  completed_at?: string | null;
-  updated_at?: string;
-}
-
-export interface MetadataType {
-  table_name: string; // Name of the table (e.g., "user_items", "grammar")
-  user_id: string; // string of the user associated with the data
-  synced_at: string; // Timestamp of the last synchronization
+  completed_at: string | null;
+  updated_at: string;
 }

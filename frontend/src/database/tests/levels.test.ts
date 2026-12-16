@@ -4,13 +4,25 @@ import {
   getLocalDateKeyFromUTC,
   getTodayLocalDateKey,
 } from '@/database/models/levels';
-import type { LessonType, LevelType } from '@/types/generic.types';
+import type { LevelType, UserLessonType } from '@/types/generic.types';
 import type { UserItemLocal } from '@/types/user-item.types';
 
 describe('level overview aggregation', () => {
   it('aggregates initiated counts while excluding unstarted items from started counts', () => {
     const levels = [{ id: 1, name: 'A1', sort_order: 1 }] as LevelType[];
-    const lessons = [{ id: 10, level_id: 1, name: 'Lesson 1', sort_order: 1 }] as LessonType[];
+    const lessons = [{
+      id: 10,
+      user_id: 'u1',
+      level_id: 1,
+      name: 'Lesson 1',
+      note: null,
+      group_id: null,
+      sort_order: 1,
+      deleted_at: null,
+      started_at: '2026-07-27T08:00:00.000Z',
+      completed_at: '2026-07-27T09:00:00.000Z',
+      updated_at: '2026-07-27T09:00:00.000Z',
+    }] as UserLessonType[];
     const items = [
       {
         item_id: 100,
@@ -38,7 +50,7 @@ describe('level overview aggregation', () => {
       },
     ] as UserItemLocal[];
 
-    const result = aggregateLevels(items, lessons, levels, '2026-07-27', new Set([10]));
+    const result = aggregateLevels(items, lessons, levels, '2026-07-27');
 
     expect(result).toHaveLength(1);
     expect(result[0]).toMatchObject({

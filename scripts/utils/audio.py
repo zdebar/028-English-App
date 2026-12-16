@@ -308,9 +308,3 @@ def _save_audio_content(audio_content, path: str) -> None:
             out.write(audio_content)
     except Exception as error:
         print(f"Error saving audio file {path}: {error}")
-
-# Function to save audio asynchronously
-async def async_save_audio(tts, filename):
-    await asyncio.to_thread(tts.save, filename)
-
-

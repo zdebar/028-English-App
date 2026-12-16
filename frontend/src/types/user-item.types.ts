@@ -50,8 +50,3 @@ export type ResolvedPracticeEntry<T extends UserItemLocal> = Readonly<{
 }>;
 
 export type PracticeDeckEntry = ResolvedPracticeEntry<PracticeDeckItem>;
-
-export type InitialTrainingSelection = Readonly<{
-  lessonId: number;
-  items: UserItemLocal[];
-}>;

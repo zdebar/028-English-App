@@ -6,12 +6,6 @@ import pandas as pd
 # Deletes rows from target CSV files only when both "czech" and "english"
 # match a row from the source CSV files.
 
-def normalize_english(value: Any) -> str:
-	if pd.isna(value):
-		return ""
-	return str(value).strip().casefold()
-
-
 def normalize_text(value: Any) -> str:
 	if pd.isna(value):
 		return ""
@@ -58,11 +52,6 @@ def collect_source_match_keys(folder: Path) -> tuple[set[tuple[str, str]], set[s
 				english_only_keys.add(english)
 
 	return bilingual_keys, english_only_keys, all_english_keys
-
-
-def collect_czech_english_keys_from_folder(folder: Path) -> set[tuple[str, str]]:
-	bilingual_keys, _, _ = collect_source_match_keys(folder)
-	return bilingual_keys
 
 
 def collect_czech_english_rows_from_folder(folder: Path) -> pd.DataFrame:

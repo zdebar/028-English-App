@@ -1,18 +1,16 @@
 import { db } from '@/database/models/db';
 import type {
-  LessonType,
   LessonOverviewType,
   LevelOverviewType,
   LevelType,
   ProgressCountsType,
+  UserLessonType,
 } from '@/types/generic.types';
 import { TableName } from '@/types/table.types';
 import type { UserItemLocal } from '@/types/user-item.types';
 import Dexie from 'dexie';
 import config from '@/config/config';
 import { isInitiated } from '@/database/practice/user-item-progress';
-import UserItem from './user-items';
-import Lessons from './lessons';
 import SyncEntityModel from './sync-entity-model';
 
 const NULL_DATE = config.database.nullReplacementDate;
@@ -20,9 +18,8 @@ const NULL_DATE = config.database.nullReplacementDate;
 /**
  * Shared level lookup model.
  *
- * Public API:
- * - `getOverview` combines local levels, lessons, user items, and completed lesson records.
- * - `syncFromRemote` is inherited from `SyncEntityModel`.
+ * Levels are synced through the inherited `syncFromRemote` method. Overview
+ * aggregation is handled by the central data selectors.
  */
 export default class Levels extends SyncEntityModel implements LevelType {
   id!: number;
@@ -35,39 +32,14 @@ export default class Levels extends SyncEntityModel implements LevelType {
   static override readonly syncTableName = TableName.Levels;
   static override readonly syncEntityName = 'levels';
   static override readonly syncSelect = 'id, name, note, sort_order, deleted_at';
-
-  /**
-   * Builds a level overview with lesson progress for a user.
-   *
-   * @param userId User id whose practice items should be aggregated.
-   * @param localDate Local date used for started-today counts.
-   * @returns Level summaries with nested lessons and their completion state.
-   */
-  static getOverview(userId: string, localDate: string): Promise<LevelOverviewType[]> {
-    return db.transaction('r', db.user_items, db.user_lessons, db.lessons, db.levels, async () => {
-      const [items, userLessons, lessons, levels] = await Promise.all([
-        UserItem.getByUserId(userId),
-        db.user_lessons.where('user_id').equals(userId).toArray(),
-        Lessons.getAll(),
-        db.levels.toArray(),
-      ]);
-      const completedLessonIds = new Set(
-        userLessons
-          .filter((userLesson) => userLesson.completed_at != null)
-          .map((userLesson) => userLesson.lesson_id),
-      );
-      return aggregateLevels(items, lessons, levels, localDate, completedLessonIds);
-    });
-  }
 }
 
 /**
  * Builds level and lesson progress summaries from user items.
  *
  * @param items User items already filtered for the target user.
- * @param lessons Lesson records used as aggregation buckets.
+ * @param lessons User-scoped lesson rows used as aggregation buckets.
  * @param levels Level records used to group lesson summaries.
- * @param completedLessonIds Lesson ids with a recorded completion.
  * @returns All non-deleted levels, sorted by level sort_order, including levels without lessons.
  * Each level contains its non-deleted lessons, including lessons without items. Lesson summaries
  * include total, initiated, started, and started-today counts. Initial-training skips are initiated
@@ -75,10 +47,9 @@ export default class Levels extends SyncEntityModel implements LevelType {
  */
 export function aggregateLevels(
   items: UserItemLocal[],
-  lessons: LessonType[],
+  lessons: UserLessonType[],
   levels: LevelType[],
   today: string = getTodayLocalDateKey(),
-  completedLessonIds: ReadonlySet<number> = new Set(),
 ): LevelOverviewType[] {
   const countKeys: (keyof ProgressCountsType)[] = [
     'initiatedCount',
@@ -116,7 +87,7 @@ export function aggregateLevels(
     .map((lesson, index) => ({
       ...lesson,
       ...lessonCounts[index],
-      isCompleted: completedLessonIds.has(lesson.id),
+      isCompleted: lesson.completed_at != null,
     }))
     .filter((lesson) => !lesson.deleted_at)
     .sort((left, right) => (left.sort_order ?? 0) - (right.sort_order ?? 0));

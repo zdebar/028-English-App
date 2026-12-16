@@ -1,17 +1,9 @@
-import asyncio
 import os
 
 import pandas as pd
 from typing import Any, List
 
 INT_COLUMNS = {"id", "sort_order", "note_id", "lesson_id"}
-
-
-def clean_data_frame(df: pd.DataFrame) -> pd.DataFrame:
-    """Strip string cells and drop rows that are entirely empty."""
-    df = df.map(lambda x: str(x).strip() if isinstance(x, str) else x)
-    df = df.dropna(how="all")
-    return df
 
 
 def _convert_float_for_int_column(value: float) -> int | float:
@@ -87,12 +79,6 @@ def fill_is_vocabulary(df: pd.DataFrame) -> pd.DataFrame:
     explicit_values = df["is_vocabulary"].astype("string").str.strip()
     missing_values = explicit_values.isna() | explicit_values.eq("")
     df.loc[missing_values, "is_vocabulary"] = True
-    return df
-
-def redo_id(df, start_id=1):
-    """Return a copy with sequential id values starting at start_id."""
-    df = df.copy()
-    df['id'] = range(start_id, start_id + len(df))
     return df
 
 def redo_sort_order(df, file_name: str = "", start_sort_order: int = 1):

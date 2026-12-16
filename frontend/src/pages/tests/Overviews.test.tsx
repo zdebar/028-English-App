@@ -27,10 +27,6 @@ vi.mock('@/features/overviews/use-overview-availability', () => ({
   useOverviewAvailability: () => mocks.availability,
 }));
 
-vi.mock('@/features/logging/use-query-error-toast', () => ({
-  useQueryErrorToast: vi.fn(),
-}));
-
 vi.mock('@/locales/cs', () => ({
   TEXTS: {
     overviews: 'Přehledy',
@@ -72,9 +68,8 @@ describe('Overviews', () => {
 
     const buttons = screen.getAllByRole('button');
     expect(buttons).toHaveLength(4);
-    expect((buttons[0] as HTMLButtonElement).disabled).toBe(false);
-    expect(buttons.slice(1).every((button) => (button as HTMLButtonElement).disabled)).toBe(true);
-    buttons.slice(1).forEach((button) => fireEvent.click(button));
+    expect(buttons.every((button) => (button as HTMLButtonElement).disabled)).toBe(true);
+    buttons.forEach((button) => fireEvent.click(button));
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
