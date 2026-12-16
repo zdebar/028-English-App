@@ -7,7 +7,6 @@ import Notes from '@/database/models/notes';
 import UserItem from '@/database/models/user-items';
 import UserLesson from '@/database/models/user-lessons';
 import { supabaseInstance } from '@/config/supabase.config';
-import { summarizeSettledResults } from '@/features/logging/logging.utils';
 import { reportInfo } from '@/features/logging/logging-handler';
 import { assertNonEmptyString } from '@/utils/assertions.utils';
 import { settleSyncWithAuthRecovery } from './auth-recovery';
@@ -39,9 +38,7 @@ export type DataSyncTaskResult = Readonly<{
  */
 export async function dataSync(userId: string): Promise<void> {
   const outcomes = await syncDataTables(userId);
-  const results = outcomes.map(({ result }) => result);
-  const summary = summarizeSettledResults(results, 'Data sync', 3, false);
-  if (summary.failed > 0) throw new Error('Data synchronization error');
+  throwSyncFailures(outcomes, 'Data synchronization error');
 }
 
 /** Runs selected table sync tasks and returns each outcome for centralized retry handling. */
@@ -83,9 +80,17 @@ export async function dataSyncBeforeSessionEnd(userId: string): Promise<void> {
   }
 
   const outcomes = await syncDataTables(userId, ['UserItems', 'UserLessons']);
-  if (outcomes.some(({ result }) => result.status === 'rejected')) {
-    throw new Error('Session end synchronization failed');
-  }
+  throwSyncFailures(outcomes, 'Session end synchronization failed');
+}
+
+function throwSyncFailures(outcomes: DataSyncTaskResult[], message: string): void {
+  const failures = outcomes.flatMap(({ table, result }) =>
+    result.status === 'rejected' ? [{ table, cause: result.reason }] : [],
+  );
+  if (!failures.length) return;
+
+  const tables = failures.map(({ table }) => table).join(', ');
+  throw new AggregateError(failures.map(({ cause }) => cause), `${message} (${tables})`);
 }
 
 function getSyncTasks(userId: string) {

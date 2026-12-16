@@ -17,7 +17,7 @@ This catalog maps visible behavior to its current feature owner and the data pat
 | Signed-out Home | **pages/Home.tsx**, auth buttons | Shows app information and sign-in options. |
 | Signed-in Home | **features/dashboard/Dashboard.tsx**, **features/practice/PracticeButton.tsx** | Reads level progress and practice availability from the Home package. |
 | Review | **pages/Practice.tsx**, **features/practice/hooks/use-practice-deck.ts** | Selects due grammar or vocabulary items, saves answers locally before advancing, and keeps the active session queue stable. |
-| Initial training | **pages/InitialTrainingPractice.tsx**, **features/practice/hooks/use-initial-training-deck.ts** | Trains unstarted items from the next eligible lesson and records lesson starts. New training is blocked at configured review thresholds, except when continuing a lesson started today. |
+| Initial training | **pages/InitialTrainingPractice.tsx**, **features/practice/hooks/use-initial-training-deck.ts** | Resumes unfinished lessons before starting new ones. A correct answer or explicit skip saves progress in both directions. |
 | Practice detail | **features/practice/PracticeSessionCard.tsx** and detail components | Displays item audio, note, and grammar context from prepared packages. |
 
 See [practice-flows.md](practice-flows.md) and [home-readiness.md](home-readiness.md).

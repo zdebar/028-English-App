@@ -84,6 +84,7 @@ export default function TopicItemsOverview({
         items={items}
         onReset={topic ? handleReset : undefined}
         modalTitle={TEXTS.restartTopicDirectionTitle}
+        className="mt-1"
       />
       <DataState loading={topicLoading} hasData={hasItems} noDataMessage={TEXTS.noTopicItems}>
         <AudioItemList

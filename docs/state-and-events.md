@@ -6,8 +6,8 @@ IndexedDB holds durable curriculum and user progress. The central data manager i
 
 The data manager is a vanilla Zustand store exposed to React through **useDataPackage**. Its state contains:
 
-- Shared local curriculum rows: levels, lessons, notes, groups, group items, and group relations.
-- The active user's local user items and lesson-start records.
+- Shared local curriculum rows: levels, notes, groups, group items, and group relations.
+- The active user's local user_items and user_lessons, each combining content and progress.
 - Derived review arrays and the next initial-training lesson.
 - Typed, lazily prepared page packages for Home, overview menus, content overviews and details, review decks, and initial training.
 - The current time and local date used to rebuild time-sensitive packages.

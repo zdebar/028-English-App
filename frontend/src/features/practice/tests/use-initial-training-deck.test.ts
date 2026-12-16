@@ -6,13 +6,9 @@ const mocks = vi.hoisted(() => ({
   completeLesson: vi.fn(),
   saveInitialTrainingProgress: vi.fn(),
   applyPracticeProgress: vi.fn(),
-  syncReviewItemToCache: vi.fn(),
-  refreshPracticeReviewAvailability: vi.fn(),
-  invalidateNextInitialLesson: vi.fn(),
   resetQuestionState: vi.fn(),
   renderStates: [] as Array<{ itemId: number | null; revealed: boolean }>,
   transitionEvents: [] as string[],
-  dataState: { userId: 'u1', status: 'ready', groups: [] as any[] },
   packageData: null as any,
 }));
 
@@ -30,7 +26,6 @@ vi.mock('@/database/models/user-lessons', () => ({
 }));
 vi.mock('@/database/models/user-items', () => ({
   default: {
-    savePracticeDeck: vi.fn(),
     saveInitialTrainingProgress: (...args: unknown[]) => mocks.saveInitialTrainingProgress(...args),
     applyPracticeProgress: (...args: unknown[]) => mocks.applyPracticeProgress(...args),
   },
@@ -96,20 +91,17 @@ describe('useInitialTrainingDeck', () => {
     vi.clearAllMocks();
     mocks.renderStates.length = 0;
     mocks.transitionEvents.length = 0;
-    mocks.dataState = { userId: 'u1', status: 'ready', groups: [] };
     mocks.packageData = initialData;
     mocks.startLesson.mockResolvedValue(true);
     mocks.completeLesson.mockResolvedValue(undefined);
     mocks.saveInitialTrainingProgress.mockResolvedValue(undefined);
-    mocks.syncReviewItemToCache.mockResolvedValue(undefined);
-    mocks.refreshPracticeReviewAvailability.mockResolvedValue(null);
     mocks.applyPracticeProgress.mockImplementation((item) => ({
       ...item,
       started_at: '2026-08-23',
     }));
   });
 
-  it('starts the first ordered phase and persists progress after each answer', async () => {
+  it('starts the first ordered phase and persists progress after a correct answer', async () => {
     const { result } = renderHook(() => useInitialTrainingDeck('u1'));
     await waitFor(() => expect(result.current.currentItem?.item_id).toBe(1));
     expect(mocks.startLesson).toHaveBeenCalledWith('u1', 1, [1, 2]);
@@ -156,6 +148,8 @@ describe('useInitialTrainingDeck', () => {
     await waitFor(() => expect(result.current.currentItem?.item_id).toBe(1));
 
     await act(async () => result.current.nextRepeat());
+    expect(mocks.saveInitialTrainingProgress).not.toHaveBeenCalled();
+    expect(mocks.applyPracticeProgress).not.toHaveBeenCalled();
     expect(result.current.currentItem?.item_id).toBe(2);
 
     await act(async () => result.current.nextKnown());
@@ -163,7 +157,23 @@ describe('useInitialTrainingDeck', () => {
 
     await act(async () => result.current.nextKnown());
     await waitFor(() => expect(result.current.isComplete).toBe(true));
-    expect(mocks.saveInitialTrainingProgress).toHaveBeenCalledTimes(3);
+    expect(mocks.saveInitialTrainingProgress).toHaveBeenCalledTimes(2);
+    expect(mocks.saveInitialTrainingProgress.mock.calls.map(([item]) => item.item_id)).toEqual([2, 1]);
+  });
+
+  it('keeps an incorrect item eligible when the lesson is reopened', async () => {
+    const first = renderHook(() => useInitialTrainingDeck('u1'));
+    await waitFor(() => expect(first.result.current.currentItem?.item_id).toBe(1));
+    await act(async () => first.result.current.nextRepeat());
+    first.unmount();
+
+    expect(mocks.saveInitialTrainingProgress).not.toHaveBeenCalled();
+    expect(mocks.completeLesson).not.toHaveBeenCalled();
+    mocks.packageData = { ...mocks.packageData, started: true };
+    const resumed = renderHook(() => useInitialTrainingDeck('u1'));
+    await waitFor(() => expect(resumed.result.current.currentItem?.item_id).toBe(1));
+    await act(async () => resumed.result.current.nextKnown());
+    expect(mocks.saveInitialTrainingProgress).toHaveBeenCalledOnce();
   });
 
   it('passes the initial-training skip option for CZ-to-EN', async () => {

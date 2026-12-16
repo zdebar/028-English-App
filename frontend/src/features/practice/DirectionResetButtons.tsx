@@ -9,6 +9,7 @@ type DirectionResetButtonsProps = Readonly<{
   items: readonly UserItemLocal[];
   onReset?: (direction: ReviewDirection) => Promise<void>;
   modalTitle: string;
+  className?: string;
 }>;
 
 /** Displays reset actions for review directions enabled by at least one item. */
@@ -16,6 +17,7 @@ export default function DirectionResetButtons({
   items,
   onReset,
   modalTitle,
+  className = '',
 }: DirectionResetButtonsProps): JSX.Element | null {
   if (!onReset) return null;
 
@@ -23,7 +25,7 @@ export default function DirectionResetButtons({
   if (directions.length === 0) return null;
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className={`flex flex-col gap-1 ${className}`}>
       {directions.map((direction) => (
         <DirectionResetButton
           key={direction}

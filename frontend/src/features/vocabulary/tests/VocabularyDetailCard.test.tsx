@@ -132,7 +132,7 @@ describe('VocabularyDetailCard', () => {
     audioMocks.audioReady = true;
   });
 
-  it('calls onClose and onReset handlers', () => {
+  it('calls onClose and onReset handlers', async () => {
     const portal = document.createElement('div');
     portal.id = 'root';
     document.body.append(portal);
@@ -151,6 +151,7 @@ describe('VocabularyDetailCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull());
     expect(onReset).toHaveBeenCalledWith('cz_to_en');
   });
 

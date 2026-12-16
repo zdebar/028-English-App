@@ -2,7 +2,7 @@ import config from '@/config/config';
 import { supabaseInstance } from '@/config/supabase.config';
 import { db } from '@/database/models/db';
 import SyncMetadata from '@/database/models/metadata';
-import { getSyncTimestamps, splitDeleted } from '@/database/sync/sync-helpers';
+import { getConcurrentKeys, getSyncTimestamps, splitDeleted } from '@/database/sync/sync-helpers';
 import type { AppDataSyncResult } from '@/database/state/data-types';
 import { publishDataChanges } from '@/database/state/data-store';
 import type { UserLessonType } from '@/types/generic.types';
@@ -139,19 +139,9 @@ export default class UserLesson extends Entity<AppDB> implements UserLessonType 
 
     const remoteRows = (data ?? []) as UserLessonAPI[];
     const { toUpsert, toDelete } = splitDeleted(remoteRows);
-    const localByKey = new Map(localSnapshot.map((row) => [getUserLessonKey(row), row]));
     const changes = await db.transaction('rw', db.user_lessons, db.metadata, async () => {
       const currentRows = await this.getByUserId(userId);
-      const currentByKey = new Map(currentRows.map((row) => [getUserLessonKey(row), row]));
-      const concurrentKeys = new Set<string>();
-
-      for (const [key, current] of currentByKey) {
-        const snapshot = localByKey.get(key);
-        if (!snapshot || !areUserLessonsEqual(snapshot, current)) concurrentKeys.add(key);
-      }
-      for (const key of localByKey.keys()) {
-        if (!currentByKey.has(key)) concurrentKeys.add(key);
-      }
+      const concurrentKeys = getConcurrentKeys(localSnapshot, currentRows, getUserLessonKey);
 
       const rowsToDelete = toDelete.filter((row) => !concurrentKeys.has(getAPIUserLessonKey(row)));
       const rowsToUpsert = toUpsert
@@ -223,18 +213,6 @@ function getUserLessonKey(row: UserLessonType): string {
 
 function getAPIUserLessonKey(row: UserLessonAPI): string {
   return `${row.user_id}:${row.lesson_id}`;
-}
-
-function areUserLessonsEqual(left: UserLessonType, right: UserLessonType): boolean {
-  return left.name === right.name &&
-    left.note === right.note &&
-    left.level_id === right.level_id &&
-    left.group_id === right.group_id &&
-    left.sort_order === right.sort_order &&
-    left.deleted_at === right.deleted_at &&
-    left.started_at === right.started_at &&
-    left.completed_at === right.completed_at &&
-    left.updated_at === right.updated_at;
 }
 
 function isWithinSyncWindow(updatedAt: string, lastSyncedAt: string, newSyncedAt: string): boolean {

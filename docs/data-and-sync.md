@@ -12,7 +12,7 @@ The manager applies each committed batch to its base snapshot, recomputes derive
 
 Each syncable table keeps its own cursor in IndexedDB metadata. A first pull starts at the configured epoch; later pulls use that table's saved timestamp. Cursors advance after local database work succeeds. There is no full-sync mode.
 
-The data tables are synchronized independently. Successful table changes are merged and published to the data manager as one batch, even if another table fails. Sync tasks include shared groups, group items, group relations, levels, lessons, and notes, plus user items and lesson starts.
+The data tables are synchronized independently. Successful table changes are merged and published to the data manager as one batch, even if another table fails. Sync tasks include shared groups, group items, group relations, levels, and notes, plus user_items and user_lessons. Both user tables combine catalog content and progress locally.
 
 ## Sync lifecycle and retry
 
@@ -25,7 +25,7 @@ The data tables are synchronized independently. Successful table changes are mer
 - Authentication failures and permanent client errors are not automatically retried.
 - Overlapping requests for the same account share the in-flight sync.
 
-A session-end sync is best-effort and covers user items and lesson starts. It does not keep a closing page alive for a retry schedule. Sync status and task errors are exposed by the synchronization feature.
+A session-end sync is best-effort and covers user_items and user_lessons. It does not keep a closing page alive for a retry schedule. Full and session-end sync failures retain the original exceptions in AggregateError.errors in the order of the table names in the message. Sync status and task errors are exposed by the synchronization feature.
 
 Audio archive synchronization is handled by the same coordinator, but audio blobs stay in the audio-record cache and are not part of the data-manager snapshot.
 
@@ -33,8 +33,8 @@ Audio archive synchronization is handled by the same coordinator, but audio blob
 
 | Storage | Contents |
 | --- | --- |
-| IndexedDB curriculum tables | Levels, lessons, notes, groups, group items, and group relations. |
-| IndexedDB user tables | The active user's user items and lesson starts. |
+| IndexedDB curriculum tables | Levels, notes, groups, group items, and group relations. |
+| IndexedDB user tables | The active user's item and lesson content with progress. |
 | IndexedDB metadata | Per-table sync timestamps; not copied into the data manager. |
 | IndexedDB audio tables | Cached audio blobs and archive metadata; separate from the data manager. |
 | localStorage | Theme, audio volume, vocabulary search, and simulation-fixture preference. |

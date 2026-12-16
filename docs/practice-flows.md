@@ -16,9 +16,9 @@ The current queue remains local to the active practice session. Updated package 
 
 Route: **/practice/initial-training**. The loader prepares the next eligible lesson before navigation. It includes its items, grammar context, note, and sound groups.
 
-The route selects unstarted items from the next eligible lesson in curriculum order. The lesson start is recorded in user_lessons. A new lesson is unavailable when either grammar or vocabulary has reached its configured review threshold; a lesson already started today can be continued.
+The first unfinished lesson in curriculum order takes priority over unstarted lessons, regardless of date or review counts. Starting a lesson records started_at in user_lessons. Training includes unstarted, active items enabled for Czech-to-English.
 
-Each answer is saved immediately to the local user_items row. Correct answers advance; incorrect answers enter the in-memory retry queue; skipping marks the item complete. Training progress is reflected in the review directions.
+An incorrect answer queues the item for another attempt without saving progress. A correct answer saves progress 1 and the same first review time in both directions (10 minutes with 20% variation). An explicit skip marks both directions mastered. Once the queue is empty, the app records completed_at in user_lessons.
 
 There is no persisted practice-session table. Reloading reconstructs the next eligible lesson from saved progress; the in-memory retry order is lost.
 

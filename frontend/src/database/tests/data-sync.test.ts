@@ -3,7 +3,6 @@ import config from '@/config/config';
 
 const mocks = vi.hoisted(() => ({
   initDbMappings: vi.fn(),
-  summarizeSettledResults: vi.fn(),
   userItemSyncFromRemote: vi.fn(),
   userLessonSyncFromRemote: vi.fn(),
   groupsSyncFromRemote: vi.fn(),
@@ -11,7 +10,6 @@ const mocks = vi.hoisted(() => ({
   groupRelationsSyncFromRemote: vi.fn(),
   levelsSyncFromRemote: vi.fn(),
   notesSyncFromRemote: vi.fn(),
-  audioSyncFromRemote: vi.fn(),
   getSession: vi.fn(),
   mergeAppDataChanges: vi.fn((changes: unknown[]) => changes),
   publishDataChanges: vi.fn(),
@@ -31,10 +29,6 @@ vi.mock('@/config/config', () => ({
 
 vi.mock('@/database/models/db-init', () => ({
   initDbMappings: (...args: unknown[]) => mocks.initDbMappings(...args),
-}));
-
-vi.mock('@/features/logging/logging.utils', () => ({
-  summarizeSettledResults: (...args: unknown[]) => mocks.summarizeSettledResults(...args),
 }));
 
 vi.mock('@/database/models/user-items', () => ({
@@ -71,12 +65,6 @@ vi.mock('@/database/models/notes', () => ({
   default: { syncFromRemote: (...args: unknown[]) => mocks.notesSyncFromRemote(...args) },
 }));
 
-vi.mock('@/database/models/audio-records', () => ({
-  default: {
-    syncFromRemote: (...args: unknown[]) => mocks.audioSyncFromRemote(...args),
-  },
-}));
-
 vi.mock('@/database/models/db', () => ({
   db: {
     metadata: {},
@@ -98,14 +86,13 @@ vi.mock('@/config/supabase.config', () => ({
 }));
 
 import { dataSync, dataSyncBeforeSessionEnd } from '@/database/sync/data-sync';
-import { splitDeleted } from '@/database/sync/sync-helpers';
+import { getConcurrentKeys, splitDeleted } from '@/database/sync/sync-helpers';
 
 describe('data synchronization', () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
     mocks.initDbMappings.mockResolvedValue(undefined);
-    mocks.summarizeSettledResults.mockReturnValue({ total: 7, success: 7, failed: 0 });
 
     const noChanges = { count: 0, changes: {} };
     mocks.userItemSyncFromRemote.mockResolvedValue(noChanges);
@@ -115,7 +102,6 @@ describe('data synchronization', () => {
     mocks.groupRelationsSyncFromRemote.mockResolvedValue(noChanges);
     mocks.levelsSyncFromRemote.mockResolvedValue(noChanges);
     mocks.notesSyncFromRemote.mockResolvedValue(noChanges);
-    mocks.audioSyncFromRemote.mockResolvedValue(undefined);
     mocks.getSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } }, error: null });
   });
 
@@ -134,17 +120,23 @@ describe('data synchronization', () => {
     expect(mocks.levelsSyncFromRemote).toHaveBeenCalledWith();
   });
 
-  it('dataSync throws when user sync reports rejected results', async () => {
-    mocks.summarizeSettledResults.mockReturnValueOnce({ total: 7, success: 6, failed: 1 });
+  it('preserves both session-end errors in table order', async () => {
+    const items = new Error('items failed');
+    const lessons = new Error('lessons failed');
+    mocks.userItemSyncFromRemote.mockRejectedValueOnce(items);
+    mocks.userLessonSyncFromRemote.mockRejectedValueOnce(lessons);
 
-    await expect(dataSync('u1')).rejects.toThrow('Data synchronization error');
+    await expect(dataSyncBeforeSessionEnd('u1')).rejects.toMatchObject({
+      name: 'AggregateError',
+      message: 'Session end synchronization failed (UserItems, UserLessons)',
+      errors: [items, lessons],
+    });
   });
 
   it('publishes successful table deltas together when another table fails', async () => {
     const groupChanges = { groups: { upserted: [{ id: 4, name: 'Group' }], deleted: [5] } };
     mocks.groupsSyncFromRemote.mockResolvedValueOnce({ count: 1, changes: groupChanges });
     mocks.notesSyncFromRemote.mockRejectedValueOnce(new Error('notes sync failed'));
-    mocks.summarizeSettledResults.mockReturnValueOnce({ total: 7, success: 6, failed: 1 });
 
     await expect(dataSync('u1')).rejects.toThrow('Data synchronization error');
 
@@ -165,6 +157,13 @@ describe('data synchronization', () => {
     await dataSyncBeforeSessionEnd('u1');
 
     expect(mocks.userItemSyncFromRemote).not.toHaveBeenCalled();
+  });
+
+  it('protects concurrent edits, insertions and deletions even at identical timestamps', () => {
+    const original = [1, 2, 3].map((id) => ({ id, value: 0, updated_at: 'same' }));
+    const current = [original[0], { ...original[1], value: 1 }, { ...original[2], id: 4 }];
+    const keys = getConcurrentKeys(original, current, (row) => String(row.id));
+    expect(keys).toEqual(new Set(['2', '3', '4']));
   });
 
   it('splitDeleted splits records into upsert and delete groups', () => {

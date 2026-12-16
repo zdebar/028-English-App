@@ -1,7 +1,7 @@
 import { supabaseInstance } from '@/config/supabase.config';
 import { db } from '@/database/models/db';
 import SyncMetadata from '@/database/models/metadata';
-import { getSyncTimestamps, splitDeleted } from '@/database/sync/sync-helpers';
+import { getConcurrentKeys, getSyncTimestamps, splitDeleted } from '@/database/sync/sync-helpers';
 import config from '@/config/config';
 import { reportInfo } from '@/features/logging/logging-handler';
 import { SupabaseError } from '@/types/error.types';
@@ -65,12 +65,7 @@ export async function syncUserItemsFromRemote(userId: string): Promise<AppDataSy
 
   await db.transaction('rw', db.user_items, db.metadata, async () => {
     const currentItems = await getUserItems(userId);
-    const snapshotByKey = new Map(localSnapshot.map((item) => [getUserItemKey(item), item]));
-    const concurrentKeys = new Set(
-      currentItems
-        .filter((item) => hasChangedSinceSnapshot(item, snapshotByKey))
-        .map(getUserItemKey),
-    );
+    const concurrentKeys = getConcurrentKeys(localSnapshot, currentItems, getUserItemKey);
     preservedConcurrentChanges = concurrentKeys.size > 0;
 
     if (toDelete.length > 0) {
@@ -162,31 +157,6 @@ function isWithinSyncWindow(
   newSyncedAt: string,
 ): boolean {
   return item.updated_at > lastSyncedAt && item.updated_at <= newSyncedAt;
-}
-
-function hasChangedSinceSnapshot(
-  item: UserItemLocal,
-  snapshotByKey: ReadonlyMap<string, UserItemLocal>,
-): boolean {
-  const snapshot = snapshotByKey.get(getUserItemKey(item));
-  if (snapshot?.updated_at !== item.updated_at) return true;
-  return !areUserItemsEqual(snapshot, item);
-}
-
-function areUserItemsEqual(left: UserItemLocal, right: UserItemLocal): boolean {
-  // updated_at has millisecond precision, so compare the complete row when timestamps match.
-  const leftValues = left as unknown as Record<string, unknown>;
-  const rightValues = right as unknown as Record<string, unknown>;
-  const fields = new Set([...Object.keys(leftValues), ...Object.keys(rightValues)]);
-
-  return [...fields].every((field) => areSnapshotValuesEqual(leftValues[field], rightValues[field]));
-}
-
-function areSnapshotValuesEqual(left: unknown, right: unknown): boolean {
-  if (Array.isArray(left) && Array.isArray(right)) {
-    return left.length === right.length && left.every((value, index) => value === right[index]);
-  }
-  return left === right;
 }
 
 function getUserItemKey(item: Pick<UserItemLocal, 'user_id' | 'item_id'>): string {
