@@ -5,7 +5,7 @@ import UserIcon from '@/components/UI/icons/UserIcon';
 import { ROUTES } from '@/config/routes.config';
 import { useAuthStore } from '@/features/auth/use-auth-store';
 import ThemeSwitch from '@/features/theme/ThemeSwitch';
-import { TEXTS } from '@/locales/cs';
+import { ARIA_TEXTS, TEXTS } from '@/locales/cs';
 import { useState, type JSX } from 'react';
 import styles from './header.module.css';
 
@@ -26,7 +26,11 @@ export default function Header(): JSX.Element {
     <header
       className={`${styles['header-fixed']} z-header relative flex h-min w-full justify-between`}
     >
-      <nav className={`${styles['header-side']} flex gap-2 p-4`} data-header-side role="navigation">
+      <nav
+        className={`${styles['header-side']} flex gap-2 p-4`}
+        data-header-side
+        aria-label={ARIA_TEXTS.headerMainNavigation}
+      >
         <HeaderButton to={ROUTES.home} title={TEXTS.tooltipHome}>
           <HomeIcon />
         </HeaderButton>
@@ -41,7 +45,7 @@ export default function Header(): JSX.Element {
       <nav
         className={`${styles['header-right']} ${styles['header-side']} flex gap-2 p-4`}
         data-header-side
-        role="navigation"
+        aria-label={ARIA_TEXTS.headerUserControls}
       >
         <ThemeSwitch />
         <HeaderButton to={ROUTES.profile} disabled={!userId} title={TEXTS.tooltipProfile}>
