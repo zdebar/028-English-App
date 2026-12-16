@@ -74,7 +74,7 @@ export default function GrammarOverview({
   // -- List view --
   if (currentItem === null) {
     return (
-      <OverviewCard buttonTitle={TEXTS.grammarOverview} loading={loading} onClose={closeRoute}>
+      <OverviewCard title={TEXTS.grammarOverview} loading={loading} onClose={closeRoute}>
         <DataState
           loading={loading}
           hasData={hasData}

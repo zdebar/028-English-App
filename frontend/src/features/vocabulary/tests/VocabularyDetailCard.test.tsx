@@ -32,7 +32,6 @@ vi.mock('@/locales/cs', () => ({
     directionEnToCz: 'EN to CZ',
     restartItemProgress: 'Restart item',
     restartDirectionProgressDescription: 'Reset this direction?',
-    restartProgressHelp: 'Restart progress',
     confirm: 'Confirm',
     cancel: 'Cancel',
     audio: 'Audio',
@@ -78,22 +77,12 @@ vi.mock('@/features/vocabulary/vocabulary.utils', () => ({
 }));
 
 vi.mock('@/components/UI/OverviewCard', () => ({
-  default: ({ buttonTitle, onClose, handleReset, showResetAction = true, children }: any) => (
+  default: ({ title, onClose, children }: any) => (
     <div>
-      <div data-testid="card-title">{buttonTitle}</div>
-      {showResetAction && (
-        <button data-testid="header-reset" disabled={!handleReset}>
-          {buttonTitle}
-        </button>
-      )}
+      <div data-testid="card-title">{title}</div>
       <button data-testid="close" onClick={onClose}>
         close
       </button>
-      {showResetAction && (
-        <button data-testid="reset" onClick={() => handleReset?.()}>
-          reset
-        </button>
-      )}
       {children}
     </div>
   ),
@@ -186,7 +175,9 @@ describe('VocabularyDetailCard', () => {
     const longDescription = 'unbroken-description-'.repeat(10);
     render(
       <VocabularyDetailCard
-        selectedWord={{ item_id: 1, czech: 'ahoj', english: 'hello', czech_description: longDescription } as any}
+        selectedWord={
+          { item_id: 1, czech: 'ahoj', english: 'hello', czech_description: longDescription } as any
+        }
         onClose={vi.fn()}
         onReset={vi.fn()}
       />,

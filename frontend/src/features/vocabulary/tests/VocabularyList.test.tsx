@@ -14,6 +14,7 @@ vi.mock('@/config/config', () => ({
 
 vi.mock('@/locales/cs', () => ({
   TEXTS: {
+    vocabularyOverview: 'Vocabulary overview',
     enterPrompt: 'Search',
     noStartedVocabulary: 'No started vocabulary',
     more: 'and more words',
@@ -85,6 +86,7 @@ describe('VocabularyList', () => {
 
     fireEvent.click(screen.getByTestId('close-btn'));
     expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('heading', { level: 1, name: 'Vocabulary overview' })).toBeTruthy();
   });
 
   it('shows load more button and increases visible count', () => {

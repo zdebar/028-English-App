@@ -16,12 +16,15 @@ vi.mock('@/locales/cs', () => ({
 }));
 
 vi.mock('@/components/UI/OverviewCard', () => ({
-  default: ({ buttonTitle, children }: any) => (
-    <div>
-      <h1>{buttonTitle}</h1>
-      <div>{children}</div>
-    </div>
-  ),
+  default: ({ title, headingLevel = 1, children }: any) => {
+    const Heading = headingLevel === 2 ? 'h2' : 'h1';
+    return (
+      <div>
+        <Heading>{title}</Heading>
+        <div>{children}</div>
+      </div>
+    );
+  },
 }));
 
 import NoteDetailCard from '@/features/notes/NoteDetailCard';
@@ -42,7 +45,7 @@ describe('NoteDetailCard', () => {
       />,
     );
 
-    expect(screen.getByText('Usage note')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Usage note' })).toBeTruthy();
     expect(sanitizeMock).toHaveBeenCalledWith('<script>x</script>');
     expect(container.innerHTML).toContain('<b>safe note</b>');
   });

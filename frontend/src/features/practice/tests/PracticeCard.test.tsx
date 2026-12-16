@@ -56,14 +56,11 @@ const mocks = vi.hoisted<{ userId: string | null } & Record<string, any>>(() => 
     setVolume: vi.fn(),
     playAudio: vi.fn(),
     audioLoading: false,
-  isPlaying: false,
-  noteLoadFailed: false,
-  grammarLoadFailed: false,
-  handleReveal: vi.fn(() => {
-      if (
-        !mocks.practiceDeck.audioError &&
-        !mocks.practiceDeck.revealed
-      ) {
+    isPlaying: false,
+    noteLoadFailed: false,
+    grammarLoadFailed: false,
+    handleReveal: vi.fn(() => {
+      if (!mocks.practiceDeck.audioError && !mocks.practiceDeck.revealed) {
         mocks.practiceDeck.playAudio();
       }
       mocks.practiceDeck.setRevealed(true);
@@ -208,9 +205,9 @@ vi.mock('@/features/help/HelpText', () => ({
   default: ({ children }: any) => <span>{children}</span>,
 }));
 vi.mock('@/components/UI/OverviewCard', () => ({
-  default: ({ children, buttonTitle }: any) => (
+  default: ({ children, title }: any) => (
     <div>
-      <div data-testid="overview-title">{buttonTitle}</div>
+      <div data-testid="overview-title">{title}</div>
       <div data-testid="overview-body">{children}</div>
     </div>
   ),
@@ -505,12 +502,11 @@ describe('PracticeCard', () => {
     expect(pronunciationButton).toBeTruthy();
     expect(pronunciationButton.disabled).toBe(false);
     fireEvent.click(pronunciationButton);
-    expect((container.querySelector('[aria-label^="IPA "]') as HTMLButtonElement).disabled).toBe(
+    expect(screen.getByRole('heading', { level: 1, name: 'h' })).toBeTruthy();
+    expect(screen.getByText('výdech')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Previous sound' }).hasAttribute('disabled')).toBe(
       true,
     );
-    expect(container.querySelector('[aria-label^="IPA "]')?.textContent).toBe('h');
-    expect(screen.getByText('výdech')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Previous sound' }).hasAttribute('disabled')).toBe(true);
     expect(container.querySelector('.card-width.card-height')).toBeTruthy();
     expect(container.querySelector('.card-width.card-height')?.className).not.toContain(
       'min-h-card',
@@ -522,7 +518,8 @@ describe('PracticeCard', () => {
     );
     expect(screen.getByRole('button', { name: 'Next sound' }).className).toContain('color-button');
     expect(screen.getByRole('button', { name: 'Next sound' }).className).toContain('h-button');
-    const pronunciationTextButton = screen.getByTestId('pronunciation-sound-navigation')
+    const pronunciationTextButton = screen
+      .getByTestId('pronunciation-sound-navigation')
       .querySelectorAll('button')[1] as HTMLButtonElement;
     expect(pronunciationTextButton.textContent).toBe('həlˈoʊ');
     expect(pronunciationTextButton.disabled).toBe(true);
@@ -531,12 +528,14 @@ describe('PracticeCard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Next sound' }));
     expect(pronunciationTextButton.querySelector('.text-blue-600')?.textContent).toBe('ə');
-    expect(container.querySelector('[aria-label^="IPA "]')?.textContent).toBe('ə');
-    expect(screen.getByRole('button', { name: 'Previous sound' }).hasAttribute('disabled')).toBe(false);
+    expect(screen.getByRole('heading', { level: 1, name: 'ə' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Previous sound' }).hasAttribute('disabled')).toBe(
+      false,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Next sound' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next sound' }));
     expect(pronunciationTextButton.querySelector('.text-blue-600')?.textContent).toBe('oʊ');
-    expect(container.querySelector('[aria-label^="IPA "]')?.textContent).toBe('oʊ');
+    expect(screen.getByRole('heading', { level: 1, name: 'oʊ' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Next sound' }).hasAttribute('disabled')).toBe(true);
     fireEvent.click(screen.getByTitle('Close (Escape)'));
     expect(container.querySelector('#practice-main-content')).toBeTruthy();
@@ -597,9 +596,10 @@ describe('PracticeCard', () => {
   it('opens detail after a pending detail request finishes', async () => {
     let resolveLoad!: (loaded: boolean) => void;
     const ensureDetailLoaded = vi.fn(
-      () => new Promise<boolean>((resolve) => {
-        resolveLoad = resolve;
-      }),
+      () =>
+        new Promise<boolean>((resolve) => {
+          resolveLoad = resolve;
+        }),
     );
 
     render(

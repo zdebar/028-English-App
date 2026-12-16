@@ -8,8 +8,7 @@ import { getItemAudioSources } from '@/features/audio/audio.utils';
 import { useMemo } from 'react';
 import { useToastStore } from '@/features/toast/use-toast-store';
 import VolumeSlider from '@/features/audio/VolumeSlider';
-import DirectionResetButton from '@/features/practice/DirectionResetButton';
-import { getEnabledReviewDirections } from '@/features/practice/review-directions.utils';
+import DirectionResetButtons from '@/features/practice/DirectionResetButtons';
 import type { ReviewDirection } from '@/types/practice.types';
 import type { AudioCacheSnapshot } from '@/features/audio/use-audio-loader';
 
@@ -54,10 +53,9 @@ export default function GrammarDetailCard({
 
   return (
     <OverviewCard
-      buttonTitle={grammar?.name}
+      title={grammar?.name}
       onClose={onClose}
       className={hasBottomControls ? 'bottom-controls-clearance relative' : 'relative'}
-      showResetAction={false}
     >
       <GrammarContent
         grammar={grammar}
@@ -117,8 +115,9 @@ function GrammarContent({
             <div className="text-light dark:text-dark mt-1 mb-0 px-4 py-2 text-left">
               {chunk.name}
             </div>
-            <GrammarDirectionResetButtons
+            <DirectionResetButtons
               items={chunk.items ?? []}
+              modalTitle={TEXTS.restartGrammarDirectionTitle}
               onReset={onReset ? (direction) => onReset(chunk.id, direction) : undefined}
             />
             <GrammarNote note={chunk.note} />
@@ -136,34 +135,6 @@ function GrammarBottomControls({ hasItems }: Readonly<{ hasItems: boolean }>) {
   return (
     <div className="pos-bottom-left-control">
       <VolumeSlider />
-    </div>
-  );
-}
-
-function GrammarDirectionResetButtons({
-  items,
-  onReset,
-}: Readonly<{
-  items: readonly UserItemLocal[];
-  onReset?: (direction: ReviewDirection) => Promise<void>;
-}>) {
-  if (!onReset) return null;
-
-  const directions = getEnabledReviewDirections(items);
-  if (directions.length === 0) return null;
-
-  return (
-    <div className="flex flex-col gap-1">
-      {directions.map((direction) => (
-        <DirectionResetButton
-          key={direction}
-          direction={direction}
-          label={direction === 'cz_to_en' ? TEXTS.restartProgressCzToEn : TEXTS.restartProgressEnToCz}
-          modalTitle={TEXTS.restartGrammarDirectionTitle}
-          modalText={TEXTS.restartDirectionProgressDescription}
-          onReset={onReset}
-        />
-      ))}
     </div>
   );
 }

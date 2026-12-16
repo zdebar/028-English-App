@@ -58,9 +58,9 @@ vi.mock('@/features/audio/VolumeSlider', () => ({
 }));
 
 vi.mock('@/components/UI/OverviewCard', () => ({
-  default: ({ buttonTitle, onClose, children }: any) => (
+  default: ({ title, onClose, children }: any) => (
     <div>
-      <h1>{buttonTitle}</h1>
+      <h1>{title}</h1>
       <button data-testid="close" onClick={onClose}>
         close
       </button>
@@ -179,14 +179,10 @@ describe('Pronunciation overview screens', () => {
 
     fireEvent.click(screen.getByTitle(/mæn/));
     await waitFor(() => expect(mocks.playAudio).toHaveBeenCalledWith('man.opus'));
-
   });
 
   it('keeps unavailable audio selected but excludes it from random playback', async () => {
-    localStorage.setItem(
-      'pronunciation_group_selected_words_u1_1',
-      JSON.stringify([1, 2, 3]),
-    );
+    localStorage.setItem('pronunciation_group_selected_words_u1_1', JSON.stringify([1, 2, 3]));
     mocks.unavailableAudio = ['men.opus'];
     mocks.detailData = {
       group: { id: 1, name: '/æ/ × /e/' },
@@ -219,10 +215,7 @@ describe('Pronunciation overview screens', () => {
   });
 
   it('preserves selected items without an audio file when selecting all playable items', () => {
-    localStorage.setItem(
-      'pronunciation_group_selected_words_u1_1',
-      JSON.stringify([1]),
-    );
+    localStorage.setItem('pronunciation_group_selected_words_u1_1', JSON.stringify([1]));
     mocks.detailData = {
       group: { id: 1, name: '/æ/ × /e/' },
       items: [

@@ -1,39 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/locales/cs', () => ({
   TEXTS: {
-    restartProgress: 'Restart progress',
-    restartDescription: 'Restart description',
-    restartProgressHelp: 'Restart help',
+    loadingMessage: 'Loading',
     notAvailable: 'Not available',
   },
-}));
-
-vi.mock('@/features/modal/ButtonWithModal', () => ({
-  default: ({ children, disabled, onConfirm, title, className }: any) => (
-    <button
-      data-testid="reset-button"
-      disabled={disabled}
-      title={title}
-      className={className}
-      onClick={() => onConfirm?.()}
-    >
-      {children}
-    </button>
-  ),
-}));
-
-vi.mock('@/components/UI/Card', () => ({
-  default: ({ children, className }: any) => <div className={className}>{children}</div>,
-}));
-
-vi.mock('@/components/UI/DelayedNotification', () => ({
-  default: ({ message }: any) => <span data-testid="delayed-notification">{message}</span>,
-}));
-
-vi.mock('@/features/help/HelpText', () => ({
-  default: ({ children, className }: any) => <div className={className}>{children}</div>,
 }));
 
 vi.mock('@/components/UI/buttons/CloseButton', () => ({
@@ -51,39 +23,24 @@ describe('OverviewCard', () => {
     vi.clearAllMocks();
   });
 
-  it('disables reset when loading or reset handler is missing', () => {
-    const { rerender } = render(<OverviewCard loading buttonTitle="Blocks" onClose={vi.fn()} />);
-
-    expect((screen.getByTestId('reset-button') as HTMLButtonElement).disabled).toBe(true);
-    rerender(<OverviewCard buttonTitle="Blocks" handleReset={vi.fn()} onClose={vi.fn()} />);
-
-    expect((screen.getByTestId('reset-button') as HTMLButtonElement).disabled).toBe(false);
-  });
-
-  it('runs reset and close handlers when confirmed', async () => {
-    const handleReset = vi.fn().mockResolvedValue(undefined);
+  it('renders the title as a visible page heading and keeps only the close action in the header', () => {
     const onClose = vi.fn();
 
     render(
-      <OverviewCard buttonTitle="Blocks" handleReset={handleReset} onClose={onClose}>
+      <OverviewCard title="English title" onClose={onClose}>
         Content
       </OverviewCard>,
     );
 
-    fireEvent.click(screen.getByTestId('reset-button'));
-
-    await waitFor(() => {
-      expect(handleReset).toHaveBeenCalledTimes(1);
-      expect(onClose).toHaveBeenCalledTimes(1);
-    });
+    expect(screen.getByRole('heading', { level: 1, name: 'English title' })).toBeTruthy();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    fireEvent.click(screen.getByTestId('close-button'));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps a permanently disabled card title in the main text color', () => {
-    render(<OverviewCard buttonTitle="English title" onClose={vi.fn()} />);
+  it('shows a loading title when the screen title is not available yet', () => {
+    render(<OverviewCard loading />);
 
-    const titleButton = screen.getByRole('button', { name: 'English title' }) as HTMLButtonElement;
-    expect(titleButton.disabled).toBe(true);
-    expect(titleButton.className).toContain('preserve-disabled-text-color');
-    expect(screen.getByTestId('close-button')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Loading' })).toBeTruthy();
   });
 });
