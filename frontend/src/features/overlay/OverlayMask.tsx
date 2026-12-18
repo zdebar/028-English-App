@@ -18,7 +18,7 @@ export default function OverlayMask(): JSX.Element | null {
   return (
     <button
       type="button"
-      className="bg-overlay z-overlay pointer-events-auto fixed inset-0 top-0 m-0 border-none p-0"
+      className="bg-overlay pointer-events-auto fixed inset-0 top-0 z-100 m-0 border-none p-0"
       onClick={handleClose}
       aria-label={ARIA_TEXTS.closeOverlay}
     />

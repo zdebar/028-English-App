@@ -1,7 +1,8 @@
 # Project instructions
 
-1. Evaluate whether proposed plans follow common practices, clean-code principles, simplicity, and the existing codebase’s conventions. If not, explain the concern and offer suitable alternatives.
-2. Clearly distinquish between user's questions and orders. Dont start coding when only asked questions. Wait for explicit order.
+1. Use plain, simple language in every language. Prefer short sentences and common words. Explain technical terms the first time you use them. Put the main answer first. Avoid unnecessary detail and jargon unless I ask for more detail.
+2. Evaluate whether proposed plans follow common practices, clean-code principles, simplicity, and the existing codebase’s conventions. If not, explain the concern and offer suitable alternatives.
+3. Clearly distinquish between user's questions and orders. Dont start coding when only asked questions. Wait for explicit order.
 
 ## Clean Code Principles
 

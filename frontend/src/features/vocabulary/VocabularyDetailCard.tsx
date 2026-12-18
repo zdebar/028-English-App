@@ -112,7 +112,7 @@ export default function VocabularyDetailCard({
     <OverviewCard
       title={cardValues.title}
       onClose={onClose}
-      className="bottom-controls-clearance relative"
+      className="bottom-controls-clearance"
     >
       <VocabularyDetailContent
         pronunciationSounds={pronunciationSounds}

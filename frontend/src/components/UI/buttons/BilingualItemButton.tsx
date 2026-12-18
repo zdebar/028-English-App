@@ -29,15 +29,18 @@ export default function BilingualItemButton({
 }: BilingualItemButtonProps): JSX.Element {
   const title = customTitle ?? getItemTitle(item);
   const canStackLanguages = shouldStackLanguages(showPronunciation, forceSingleLine);
+  const stackedLanguageClassName = canStackLanguages
+    ? 'bilingual-item-narrow:flex-none bilingual-item-narrow:w-full'
+    : '';
   const czechText = (
-    <span key="czech" className={getCzechTextClassName(hideCzechOnNarrow)}>
+    <span key="czech" className={getCzechTextClassName(hideCzechOnNarrow, stackedLanguageClassName)}>
       {item.czech}
     </span>
   );
   const englishText = (
     <span
       key="english"
-      className="min-w-0 flex-1 overflow-hidden text-left font-bold text-ellipsis whitespace-nowrap"
+      className={`min-w-0 flex-1 overflow-hidden text-left font-bold text-ellipsis whitespace-nowrap ${stackedLanguageClassName}`.trim()}
     >
       {item.english}
     </span>
@@ -47,13 +50,13 @@ export default function BilingualItemButton({
   return (
     <ListButton
       flexibleHeight
-      className={`bilingual-item-button px-4 py-2 ${className}`}
+      className={`@container/bilingual-item px-4 py-2 ${className}`}
       title={title}
       disabled={disabled}
       onClick={() => void onClick()}
     >
       <div
-        className={`bilingual-item-content ${canStackLanguages ? 'bilingual-item-content--responsive' : ''}`}
+        className={`flex w-full gap-3 overflow-hidden ${canStackLanguages ? 'bilingual-item-narrow:flex-col bilingual-item-narrow:gap-1' : ''}`}
       >
         {languageTexts}
         {getPronunciationText(showPronunciation, item.pronunciation)}
@@ -62,9 +65,12 @@ export default function BilingualItemButton({
   );
 }
 
-function getCzechTextClassName(hideCzechOnNarrow: boolean): string {
-  const narrowRowClass = hideCzechOnNarrow ? 'pronunciation-item-czech' : '';
-  return `min-w-0 flex-1 overflow-hidden text-left text-ellipsis whitespace-nowrap ${narrowRowClass}`.trim();
+function getCzechTextClassName(
+  hideCzechOnNarrow: boolean,
+  stackedLanguageClassName: string,
+): string {
+  const narrowRowClass = hideCzechOnNarrow ? 'pronunciation-list-narrow:hidden' : '';
+  return `min-w-0 flex-1 overflow-hidden text-left text-ellipsis whitespace-nowrap ${stackedLanguageClassName} ${narrowRowClass}`.trim();
 }
 
 function getPronunciationTitle(pronunciation: string): string {

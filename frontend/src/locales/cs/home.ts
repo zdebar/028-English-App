@@ -7,6 +7,7 @@ export const HOME_TEXTS = {
   guide: 'Návod',
   noDashboardData: 'Žádná dostupná data.',
   dashboardLoadError: 'Přehled se nepodařilo načíst.',
+  completedLessonsToday: 'Dnes dokončeno lekcí',
   signupHint:
     'Aplikace po přihlášení ukládá cvičební data do úložiště Vašeho prohlížeče. Účet je možno kdykoliv smazat, včetně všech dat.',
   installButton: 'Nainstalovat aplikaci',

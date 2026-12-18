@@ -39,7 +39,7 @@ export default function PracticeSessionCardView({
   const display = getPracticeCardDisplayState(props, uniquePronunciationSounds.length > 0);
 
   return (
-    <div className="bottom-controls-clearance relative flex min-h-0 w-full grow flex-col items-center">
+    <div className="bottom-controls-clearance flex min-h-0 w-full grow flex-col items-center">
       <div className="card-width card-height relative gap-1">
         <PracticeCardFace props={props} display={display} />
         <PracticeSessionCardControls
@@ -128,7 +128,7 @@ function PracticeCardFace({
             <p className="font-light" title={progressHelpText}>
               {progressLabel}
             </p>
-            <HelpText className="pos-help-above-right whitespace-nowrap">{progressHelpText}</HelpText>
+            <HelpText className="-top-6 right-0 whitespace-nowrap">{progressHelpText}</HelpText>
           </div>
         )}
       </div>
@@ -315,7 +315,7 @@ function getPracticeCardText(revealed: boolean): string | undefined {
 
 function getPracticeCardStyle(controlsLocked: boolean, revealed: boolean): string {
   if (controlsLocked || !revealed) return 'color-button';
-  return 'color-audio-disabled';
+  return 'cursor-default bg-inherit text-inherit border border-dashed border-disabled-light dark:border-disabled-dark';
 }
 
 function hasGrammarReference(

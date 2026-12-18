@@ -8,7 +8,7 @@ export default function RepeatButton({ onClick, disabled, children }: PracticeBu
     <ControlButton
       icon={<RepeatIcon />}
       label={TEXTS.repeat}
-      className="pos-help-bottom-left"
+      className="absolute bottom-0 left-4"
       onClick={onClick}
       disabled={disabled}
     >

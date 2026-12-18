@@ -63,7 +63,7 @@ export default function VolumeSlider({ className = '', disabled = false }: Volum
   return (
     <div
       ref={sliderRef}
-      className={`secondary-control relative flex items-center justify-start ${className}`}
+      className={`min-h-button relative flex min-w-(--size-button) items-center justify-start ${className}`}
     >
       <SecondaryControlButton
         onClick={(event) => {

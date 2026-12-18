@@ -14,7 +14,7 @@
   }
 
   h2 {
-    @apply font-headings my-2 text-xl font-thin;
+    @apply font-headings my-2 text-xl font-bold;
   }
 
   h3 {

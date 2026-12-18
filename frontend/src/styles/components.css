@@ -3,85 +3,7 @@
     --responsive-card-width: var(--max-width-card);
   }
 
-  .modal-dialog {
-    position: fixed;
-    inset: 50% auto auto 50%;
-    max-height: calc(100vh - 2rem);
-    margin: 0;
-    overflow-y: auto;
-    transform: translate(-50%, -50%);
-  }
-
-  .modal-dialog::backdrop {
-    background-color: var(--color-overlay);
-  }
-
-  @supports (height: 100dvh) {
-    .modal-dialog {
-      max-height: calc(100dvh - 2rem);
-    }
-  }
-
-  .bilingual-item-button {
-    container-type: inline-size;
-    container-name: bilingual-item;
-  }
-
-  .bilingual-item-content {
-    display: flex;
-    width: 100%;
-    gap: 0.75rem;
-    overflow: hidden;
-  }
-
-  @container bilingual-item (max-width: 280px) {
-    .bilingual-item-content--responsive {
-      flex-direction: column;
-      gap: 0.25rem;
-    }
-
-    .bilingual-item-content--responsive > span {
-      flex: none;
-      width: 100%;
-    }
-  }
-
-  /** GUIDE STYLES **/
-  .guide p {
-    @apply m-6 text-left leading-relaxed;
-  }
-
-  .guide ul {
-    @apply m-4;
-  }
-
-  .guide span {
-    @apply block pl-4;
-  }
-
-  .guide h2 {
-    @apply m-6 text-left text-2xl font-bold;
-  }
-
-  .guide h3 {
-    @apply m-6;
-  }
-
-  .guide strong {
-    @apply pr-4;
-  }
-
-  /** CARD STYLES **/
-  .app-shell {
-    min-height: 100vh;
-  }
-
-  @supports (min-height: 100dvh) {
-    .app-shell {
-      min-height: 100dvh;
-    }
-  }
-
+  /** Shared card sizing keeps pages aligned to the active responsive width. **/
   .card-height {
     @apply flex flex-col justify-start;
     @apply max-h-card h-full min-h-0 grow;
@@ -92,22 +14,48 @@
     max-width: var(--responsive-card-width);
   }
 
-  /** DASHBOARD PROGRESS BAR **/
-  progress.bg-progress-bg {
-    background-color: var(--color-progress-bg);
-    border: 0;
+  .bottom-controls-clearance {
+    @apply relative;
+    margin-bottom: calc(var(--height-button) + var(--spacing));
   }
 
-  progress.bg-progress-bg::-webkit-progress-bar {
-    background-color: var(--color-progress-bg);
+  .pos-help-top-right {
+    @apply top-0 right-4;
   }
 
-  progress.bg-progress-bg::-webkit-progress-value {
-    background-color: transparent;
+  .pos-help-top-left {
+    @apply top-0 left-4;
   }
 
-  progress.bg-progress-bg::-moz-progress-bar {
-    background-color: transparent;
+  .pos-help-above-left {
+    @apply -top-6 left-0;
+  }
+
+  .pos-help-below-left {
+    @apply -bottom-4 left-0;
+  }
+
+  .color-base {
+    @apply bg-background-light text-light dark:bg-background-dark dark:text-dark;
+  }
+
+  .color-info {
+    @apply text-light dark:text-new-progress-light;
+  }
+
+  .color-button {
+    @apply border border-button-light bg-button-light dark:border-button-dark dark:bg-button-dark;
+    @apply disabled:cursor-default disabled:border disabled:border-dashed disabled:border-disabled-light disabled:bg-inherit disabled:text-disabled-light;
+    @apply dark:disabled:border-disabled-dark dark:disabled:text-disabled-dark;
+  }
+
+  .color-button[aria-disabled='true'] {
+    @apply cursor-default border border-dashed border-disabled-light bg-inherit text-disabled-light;
+    @apply dark:border-disabled-dark dark:text-disabled-dark;
+  }
+
+  .color-button:not(:disabled):not([aria-disabled='true']):hover {
+    @apply brightness-103 saturate-98 dark:brightness-112;
   }
 
   /** SIDE-HEADER CARD WIDTH
@@ -128,23 +76,8 @@
     );
   }
 
-  /** Help Text styles */
-  .help-text-span {
-    @apply inline-block w-15;
+  .app-shell[data-secondary-layout='side'] .bottom-controls-clearance {
+    margin-bottom: 0;
   }
 
-  .profile-menu-button {
-    /* TODO: Delete once refactored to use ModalButton */
-    @apply mx-auto w-40;
-  }
-
-  /** Privacy Policy styles */
-  .privacy-policy * {
-    @apply font-body;
-  }
-
-  .privacy-policy h1,
-  h2 {
-    @apply font-bold;
-  }
 }

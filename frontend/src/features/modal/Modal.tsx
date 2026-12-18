@@ -129,7 +129,7 @@ export function Modal({
       aria-modal="true"
       aria-label={ariaLabel}
       aria-busy={isSubmitting}
-      className="modal-dialog card-width color-base gap-1 border-0 p-0 pt-4"
+      className="card-width backdrop:bg-overlay color-base fixed inset-auto top-1/2 left-1/2 m-0 max-h-[calc(100vh-2rem)] -translate-x-1/2 -translate-y-1/2 gap-1 overflow-y-auto border-0 p-0 pt-4 supports-[height:100dvh]:max-h-[calc(100dvh-2rem)]"
     >
       <div className="flex grow flex-col items-center gap-2 p-6 text-center">{children}</div>
       <div className={`flex gap-1 ${actionsLayout === 'vertical' ? 'flex-col' : ''}`}>

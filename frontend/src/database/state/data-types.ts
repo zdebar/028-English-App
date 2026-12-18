@@ -27,6 +27,7 @@ export type TopicDetailData = Readonly<{
 
 export type HomeDataPackage = Readonly<{
   levels: ReturnType<typeof import('@/database/models/levels').aggregateLevels>;
+  completedLessonsToday: number;
   practiceAvailability: PracticeAvailabilityData;
   hasActivePronunciationGroups: boolean;
   soundGroups: GroupType[];
