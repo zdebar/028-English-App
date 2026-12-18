@@ -2,6 +2,6 @@
   "devDependencies": {
     "@supabase/cli-windows-x64": "^3.6.0",
     "eslint-plugin-sonarjs": "^4.2.0",
-    "supabase": "^3.6.0"
+    "supabase": "^3.8.0-beta.4"
   }
 }
