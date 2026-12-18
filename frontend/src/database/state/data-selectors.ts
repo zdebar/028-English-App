@@ -1,5 +1,5 @@
 import config from '@/config/config';
-import { aggregateLevels } from '@/database/models/levels';
+import { aggregateLevels, getLocalDateKeyFromUTC } from '@/database/models/levels';
 import { isReviewItemCandidate, isReviewItemDue, isReviewItemFuture, isReviewItemReadyAt } from '@/database/practice/review-items';
 import { compareCurriculumPaths, isInitialTrainingSkipped } from '@/database/practice/user-item-practice';
 import { isInitiated } from '@/database/practice/user-item-progress';
@@ -242,6 +242,15 @@ export function selectLevelOverview(data: AppDataSnapshot, userId: string, today
     [...data.levels],
     today,
   );
+}
+
+export function selectCompletedLessonsToday(data: AppDataSnapshot, userId: string, today: string): number {
+  return data.user_lessons.filter((lesson) =>
+    lesson.user_id === userId &&
+    !lesson.deleted_at &&
+    lesson.completed_at !== null &&
+    getLocalDateKeyFromUTC(lesson.completed_at) === today,
+  ).length;
 }
 
 // -- Practice availability and deck selectors --

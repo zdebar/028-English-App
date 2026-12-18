@@ -2,6 +2,7 @@ import type { ReviewDirection, ReviewKind } from '@/types/practice.types';
 import type { GroupType } from '@/types/table.types';
 import type { PracticeDeckEntry } from '@/types/user-item.types';
 import {
+  selectCompletedLessonsToday,
   selectGrammarOverview,
   selectLevelOverview,
   selectPracticeAvailability,
@@ -127,6 +128,7 @@ function buildHomePackage(state: DataManagerState) {
   const userId = requireUserId(state);
   return {
     levels: selectLevelOverview(state, userId, state.localDate),
+    completedLessonsToday: selectCompletedLessonsToday(state, userId, state.localDate),
     practiceAvailability: selectPracticeAvailability(state, userId, new Date(state.nowIso)),
     hasActivePronunciationGroups: selectPronunciationOverview(state, userId)
       .some((group) => group.isActive),
