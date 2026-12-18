@@ -35,7 +35,7 @@ export default function App() {
   const sideHeaderOrientation = useSideHeaderOrientation(viewportSize.width);
   return (
     <div
-      className="app-shell max-w-container relative mx-auto flex flex-col justify-start"
+      className="app-shell max-w-container relative mx-auto flex min-h-screen flex-col justify-start supports-[min-height:100dvh]:min-h-dvh"
       data-header-layout={headerLayout}
       data-secondary-layout={secondaryLayout}
       data-side-header-orientation={sideHeaderOrientation}

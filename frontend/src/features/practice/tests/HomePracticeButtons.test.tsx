@@ -182,7 +182,6 @@ describe('Home practice buttons', () => {
 
     expect(newButton.disabled).toBe(true);
     expect(newButton.className).toContain('color-button');
-    expect(newButton.className).not.toContain('preserve-disabled-text-color');
   });
 });
 

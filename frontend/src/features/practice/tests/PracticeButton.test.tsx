@@ -34,7 +34,7 @@ describe('PracticeButton', () => {
       <ControlButton
         icon={<span />}
         label="Play"
-        className="pos-help-bottom-right"
+        className="absolute bottom-0 right-4"
         onClick={handleClick}
         disabled={false}
       />,
@@ -47,6 +47,6 @@ describe('PracticeButton', () => {
   it('places the repeat help text below the button', () => {
     render(<RepeatButton onClick={vi.fn()} disabled={false} />);
 
-    expect(screen.getByTestId('help-text').dataset.classname).toBe('pos-help-bottom-left');
+    expect(screen.getByTestId('help-text').dataset.classname).toBe('absolute bottom-0 left-4');
   });
 });

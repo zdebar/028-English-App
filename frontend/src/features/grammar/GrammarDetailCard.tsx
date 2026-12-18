@@ -55,7 +55,9 @@ export default function GrammarDetailCard({
     <OverviewCard
       title={grammar?.name}
       onClose={onClose}
-      className={hasBottomControls ? 'bottom-controls-clearance relative' : 'relative'}
+      className={hasBottomControls
+        ? 'bottom-controls-clearance'
+        : 'relative'}
     >
       <GrammarContent
         grammar={grammar}

@@ -7,7 +7,6 @@ import { useAuthStore } from '@/features/auth/use-auth-store';
 import ThemeSwitch from '@/features/theme/ThemeSwitch';
 import { ARIA_TEXTS, TEXTS } from '@/locales/cs';
 import { useState, type JSX } from 'react';
-import styles from './header.module.css';
 
 /**
  * Header component displaying main navigation and user controls.
@@ -24,10 +23,10 @@ export default function Header(): JSX.Element {
 
   return (
     <header
-      className={`${styles['header-fixed']} z-header relative flex h-min w-full justify-between`}
+      className="z-50 relative flex h-min w-full justify-between side-header-layout:fixed side-header-layout:top-0 side-header-layout:left-0 side-header-layout:h-0"
     >
       <nav
-        className={`${styles['header-side']} flex gap-2 p-4`}
+        className="flex gap-2 p-4 side-header-vertical:flex-col side-header-vertical:self-start"
         data-header-side
         aria-label={ARIA_TEXTS.headerMainNavigation}
       >
@@ -43,7 +42,7 @@ export default function Header(): JSX.Element {
         </HeaderButton>
       </nav>
       <nav
-        className={`${styles['header-right']} ${styles['header-side']} flex gap-2 p-4`}
+        className="flex gap-2 p-4 side-header-vertical:flex-col-reverse side-header-vertical:justify-start side-header-vertical:self-start"
         data-header-side
         aria-label={ARIA_TEXTS.headerUserControls}
       >

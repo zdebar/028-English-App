@@ -184,7 +184,7 @@ function RandomPronunciationPractice({
     );
   }
 
-  return <div className="pronunciation-item-list flex flex-col gap-1">{buttonContent}</div>;
+  return <div className="@container/pronunciation-list flex flex-col gap-1">{buttonContent}</div>;
 }
 
 function SelectAllWordsCheckbox({

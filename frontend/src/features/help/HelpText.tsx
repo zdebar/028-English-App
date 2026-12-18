@@ -18,7 +18,7 @@ export default function HelpText(
   return (
     <p
       {...paragraphProps}
-      className={`font-headings z-help-text pointer-events-none absolute overflow-hidden px-2 text-xl font-bold text-ellipsis whitespace-nowrap text-help ${className}`}
+      className={`font-headings text-help pointer-events-none absolute z-200 overflow-hidden px-2 text-xl font-bold text-ellipsis whitespace-nowrap ${className}`}
     >
       {children}
     </p>

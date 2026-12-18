@@ -12,7 +12,7 @@ export function AudioItemListControls({ items }: AudioItemListControlsProps): JS
   const hasAudio = items.some((item) => Boolean(item.audio?.trim()));
 
   return (
-    <div className="secondary-controls-after-list">
+    <div className="relative mt-1 flex justify-between secondary-controls-side:contents [&_.pos-bottom-left-control]:static">
       <div className="pos-bottom-left-control">
         <VolumeSlider disabled={!hasAudio} />
       </div>

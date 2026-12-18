@@ -1,147 +1,49 @@
-/** RESPONSIVE STYLES **/
+/** Shared control groups need child-specific radii and side-layout offsets. **/
+@layer components {
+  .pos-bottom-right-control {
+    @apply absolute right-0 flex items-center gap-0;
+    bottom: calc(-1 * var(--height-button) - var(--spacing));
+  }
 
-/* CONTROL POSITIONS */
-.secondary-control {
-  min-width: var(--size-button);
-  min-height: var(--height-button);
+  .pos-bottom-left-control {
+    @apply absolute left-0 flex items-center gap-0;
+    bottom: calc(-1 * var(--height-button) - var(--spacing));
+  }
+
+  .app-shell[data-secondary-layout='side'] .pos-bottom-right-control {
+    @apply fixed bottom-0 flex-col;
+    right: max(
+      0px,
+      calc(((100vw - var(--responsive-card-width)) / 2) - var(--size-button) - var(--spacing))
+    );
+  }
+
+  .app-shell[data-secondary-layout='side'] .pos-bottom-left-control {
+    @apply fixed bottom-0 flex-col-reverse;
+    left: max(
+      0px,
+      calc(((100vw - var(--responsive-card-width)) / 2) - var(--size-button) - var(--spacing))
+    );
+  }
 }
 
-.bottom-controls-clearance,
-.home-bottom-controls-clearance {
-  margin-bottom: calc(var(--height-button) + var(--spacing));
-}
-
-.pos-bottom-right-control {
-  position: absolute;
-  bottom: calc(-1 * var(--height-button) - var(--spacing));
-  right: 0;
-  display: flex;
-  align-items: center;
-  gap: 0;
-}
-
-.pos-bottom-left-control {
-  position: absolute;
-  bottom: calc(-1 * var(--height-button) - var(--spacing));
-  left: 0;
-  display: flex;
-  align-items: center;
-  gap: 0;
-}
-
-.secondary-controls-after-list {
-  position: relative;
-  display: flex;
-  justify-content: space-between;
-  margin-top: var(--spacing);
-}
-
-.secondary-controls-after-list .pos-bottom-right-control,
-.secondary-controls-after-list .pos-bottom-left-control {
-  position: static;
-}
-
-.pos-help-top-right {
-  position: absolute;
-  top: -0px;
-  right: 16px;
-}
-
-.pos-help-top-left {
-  position: absolute;
-  top: -0px;
-  left: 16px;
-}
-
-.pos-help-bottom-right {
-  position: absolute;
-  bottom: -0px;
-  right: 16px;
-}
-
-.pos-help-bottom-left {
-  position: absolute;
-  bottom: -0px;
-  left: 16px;
-}
-
-.pos-help-above-left,
-.pos-help-above-right {
-  position: absolute;
-  top: -1.5rem;
-}
-
-.pos-help-above-left {
-  left: 0;
-}
-
-.pos-help-above-right {
-  right: 0;
-}
-
-.pos-help-below-left {
-  position: absolute;
-  bottom: -1rem;
-  left: 0;
-}
-
-.app-shell[data-secondary-layout='side'] .bottom-controls-clearance {
-  margin-bottom: 0;
-}
-
-.app-shell[data-secondary-layout='side'] .pos-bottom-right-control {
-  position: fixed;
-  right: max(
-    0px,
-    calc(((100vw - var(--responsive-card-width)) / 2) - var(--size-button) - var(--spacing))
-  );
-  bottom: 0;
-  flex-direction: column;
-}
-
-.app-shell[data-secondary-layout='side'] .pos-bottom-left-control {
-  position: fixed;
-  left: max(
-    0px,
-    calc(((100vw - var(--responsive-card-width)) / 2) - var(--size-button) - var(--spacing))
-  );
-  bottom: 0;
-  flex-direction: column-reverse;
-}
-
-.app-shell[data-secondary-layout='side'] .secondary-controls-after-list {
-  display: contents;
-}
-
-.pos-home-dashboard-help {
-  position: absolute;
-  bottom: calc(-1 * var(--height-button) - var(--spacing));
-  right: 0;
-  display: flex;
-  align-items: center;
-  gap: 0;
-}
-
-/* Secondary controls form a segmented group attached to the card. */
-:where(.pos-bottom-right-control, .pos-bottom-left-control, .pos-home-dashboard-help) {
+/* This selector must outrank rounded-full; radii depend on group order and side direction. */
+:where(.pos-bottom-right-control, .pos-bottom-left-control) {
   --secondary-control-outer-radius: 20%;
 }
 
-:where(.pos-bottom-right-control, .pos-bottom-left-control, .pos-home-dashboard-help)
-  .secondary-control-button {
+:where(.pos-bottom-right-control, .pos-bottom-left-control) .secondary-control-button {
   border-radius: var(--secondary-control-radius-top-left, 0)
     var(--secondary-control-radius-top-right, 0)
     var(--secondary-control-radius-bottom-right, 0)
     var(--secondary-control-radius-bottom-left, 0);
 }
 
-:where(.pos-bottom-right-control, .pos-bottom-left-control, .pos-home-dashboard-help)
-  > :first-child {
+:where(.pos-bottom-right-control, .pos-bottom-left-control) > :first-child {
   --secondary-control-radius-bottom-left: var(--secondary-control-outer-radius);
 }
 
-:where(.pos-bottom-right-control, .pos-bottom-left-control, .pos-home-dashboard-help)
-  > :last-child {
+:where(.pos-bottom-right-control, .pos-bottom-left-control) > :last-child {
   --secondary-control-radius-bottom-right: var(--secondary-control-outer-radius);
 }
 
@@ -155,4 +57,3 @@
   --secondary-control-radius-top-left: var(--secondary-control-outer-radius);
   --secondary-control-radius-bottom-right: 0;
 }
-

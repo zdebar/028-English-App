@@ -106,13 +106,12 @@ describe('ButtonWithModal', () => {
     expect((screen.getByRole('button', { name: 'Open' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('uses the default disabled text styling', () => {
+  it('keeps the opener disabled when requested', () => {
     render(
       <ButtonWithModal onConfirm={vi.fn()} disabled>Open</ButtonWithModal>,
     );
 
     const button = screen.getByRole('button', { name: 'Open' }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
-    expect(button.className).not.toContain('preserve-disabled-text-color');
   });
 });

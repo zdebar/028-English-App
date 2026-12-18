@@ -7,7 +7,7 @@ import type { JSX } from 'react';
  */
 export default function Guide(): JSX.Element {
   return (
-    <div className="guide card-width overflow-x-hidden landscape:mt-8">
+    <div className="card-width overflow-x-hidden landscape:mt-8 [&_p]:m-6 [&_p]:text-left [&_p]:leading-relaxed [&_h2]:m-6 [&_h2]:text-left [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:m-6">
       <h1 className="text-center">Návod</h1>
       <section>
         <h2>Úvod</h2>

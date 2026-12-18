@@ -1,1 +1,14 @@
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant side-header-layout (&:where(.app-shell[data-header-layout='side'] *));
+@custom-variant side-header-vertical (&:where(.app-shell[data-header-layout='side'][data-side-header-orientation='vertical'] *));
+@custom-variant secondary-controls-side (&:where(.app-shell[data-secondary-layout='side'] *));
+@custom-variant bilingual-item-narrow {
+  @container bilingual-item (max-width: 280px) {
+    @slot;
+  }
+}
+@custom-variant pronunciation-list-narrow {
+  @container pronunciation-list (max-width: 420px) {
+    @slot;
+  }
+}

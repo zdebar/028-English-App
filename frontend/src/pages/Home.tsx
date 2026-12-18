@@ -60,9 +60,9 @@ export default function Home(): JSX.Element {
             >
               {TEXTS.syncWarning}
             </p>
-            <div className="home-bottom-controls-clearance relative">
+            <div className="relative mb-[calc(var(--height-button)+var(--spacing))]">
               <Dashboard />
-              <div className="pos-home-dashboard-help">
+              <div className="absolute right-0 bottom-[calc(-1*var(--height-button)-var(--spacing))] flex items-center">
                 <HelpButton />
               </div>
               <CompletedLessonsToday userId={userId} />

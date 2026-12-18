@@ -34,7 +34,7 @@ export default function AudioItemList({
 
   return (
     <div
-      className={`flex flex-col gap-1 ${listClassName ?? 'pt-1'} ${hideCzechOnNarrow ? 'pronunciation-item-list' : ''}`}
+      className={`flex flex-col gap-1 ${listClassName ?? 'pt-1'} ${hideCzechOnNarrow ? '@container/pronunciation-list' : ''}`}
     >
       {items.map((item) => {
         const buttonProps = {

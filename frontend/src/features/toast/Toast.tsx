@@ -30,7 +30,7 @@ export default function Toast({ message, type = 'info' }: ToastProps): JSX.Eleme
       type="button"
       aria-label={ARIA_TEXTS.dismissNotification}
       onClick={hideToast}
-      className={`z-modal text-dark absolute top-0 right-0 flex min-h-input w-fit max-w-full cursor-pointer items-center px-4 text-left focus-visible:outline-none ${typeStyles[type]}`}
+      className={`text-dark min-h-input absolute top-0 right-0 z-300 flex w-fit max-w-full cursor-pointer items-center px-4 text-left focus-visible:outline-none ${typeStyles[type]}`}
     >
       {message}
     </button>
