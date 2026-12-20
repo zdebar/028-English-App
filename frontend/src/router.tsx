@@ -9,6 +9,7 @@ import InitialTrainingPractice from '@/pages/InitialTrainingPractice';
 import Grammar from '@/pages/Grammar';
 import Guide from '@/pages/Guide';
 import Home from '@/pages/Home';
+import LessonCompletionHistory from '@/pages/LessonCompletionHistory';
 import Overviews from '@/pages/Overviews';
 import Practice from '@/pages/Practice';
 import PrivacyPolicy from '@/pages/PrivacyPolicy';
@@ -25,6 +26,7 @@ import {
   loadGrammarOverviewRoute,
   loadGrammarReviewRoute,
   loadInitialTrainingRoute,
+  loadLessonCompletionHistoryRoute,
   loadOverviewsRoute,
   loadPronunciationGroupDetailRoute,
   loadPronunciationOverviewRoute,
@@ -77,6 +79,11 @@ export const router = createHashRouter([
             path: ROUTES.overviews,
             loader: loadOverviewsRoute,
             Component: Overviews,
+          },
+          {
+            path: ROUTES.lessonCompletionHistory,
+            loader: loadLessonCompletionHistoryRoute,
+            Component: LessonCompletionHistory,
           },
           { path: ROUTES.profile, Component: Profile },
           {

@@ -2,8 +2,8 @@ import type { ReviewDirection, ReviewKind } from '@/types/practice.types';
 import type { GroupType } from '@/types/table.types';
 import type { PracticeDeckEntry } from '@/types/user-item.types';
 import {
-  selectCompletedLessonsToday,
   selectGrammarOverview,
+  selectLessonCompletionHistory,
   selectLevelOverview,
   selectPracticeAvailability,
   selectPracticeGrammarContext,
@@ -61,6 +61,7 @@ const HOME_TABLES = ALL_TABLES;
 
 export const DATA_PACKAGE_DEPENDENCIES: Readonly<Record<DataPackageRequest['kind'], DataPackageDependencies>> = {
   home: { tables: HOME_TABLES, clock: true, localDate: true },
+  'lesson-completion-history': { tables: ['user_lessons'], localDate: true },
   'overview-menu': { tables: ALL_TABLES },
   'grammar-overview': { tables: GRAMMAR_TABLES },
   'topics-overview': { tables: ITEM_TABLES },
@@ -83,6 +84,7 @@ type DataPackageBuilderMap = {
 
 const DATA_PACKAGE_BUILDERS = {
   home: buildHomePackage,
+  'lesson-completion-history': buildLessonCompletionHistoryPackage,
   'overview-menu': buildOverviewMenuPackage,
   'grammar-overview': buildGrammarOverviewPackage,
   'topics-overview': buildTopicsOverviewPackage,
@@ -128,12 +130,15 @@ function buildHomePackage(state: DataManagerState) {
   const userId = requireUserId(state);
   return {
     levels: selectLevelOverview(state, userId, state.localDate),
-    completedLessonsToday: selectCompletedLessonsToday(state, userId, state.localDate),
     practiceAvailability: selectPracticeAvailability(state, userId, new Date(state.nowIso)),
     hasActivePronunciationGroups: selectPronunciationOverview(state, userId)
       .some((group) => group.isActive),
     soundGroups: getSoundGroups(state),
   };
+}
+
+function buildLessonCompletionHistoryPackage(state: DataManagerState) {
+  return selectLessonCompletionHistory(state, requireUserId(state), state.localDate);
 }
 
 function buildOverviewMenuPackage(state: DataManagerState) {

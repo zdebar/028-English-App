@@ -1,5 +1,8 @@
 export const OVERVIEW_TEXTS = {
   // Home lesson progress grid
+  lessonCompletionHistory: 'Přehled dokončených lekcí',
+  noCompletedLessons: 'Zatím nebyla dokončena žádná lekce.',
+  lessonCountTooltip: (count: number) => `Počet dokončených lekcí: ${count}`,
   lessonOverview: 'přehled dokončených lekcí',
   noLessons: 'Nejsou dostupné žádné lekce.',
   lessonCompleted: 'dokončena',

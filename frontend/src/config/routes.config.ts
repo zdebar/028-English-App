@@ -6,6 +6,7 @@ export const ROUTES = {
   vocabularyPractice: '/practice/vocabulary',
   initialTraining: '/practice/initial-training',
   overviews: '/overviews',
+  lessonCompletionHistory: '/lesson-completion-history',
   profile: '/profile',
   sounds: '/sounds',
   soundDetail: '/sounds/:groupId',

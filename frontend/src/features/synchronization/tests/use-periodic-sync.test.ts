@@ -138,14 +138,13 @@ describe('usePeriodicSync', () => {
     expect(mocks.syncDataTables.mock.calls.map(([userId]) => userId)).toEqual(['u1', 'u2']);
   });
 
-  it('runs deferred sync and shows success toast when sync succeeds', async () => {
+  it('runs initial sync immediately and shows success toast when sync succeeds', async () => {
     const { unmount } = renderHook(() => usePeriodicSync('u1'));
 
     expect(useSyncStore.getState().isSynchronizing).toBe(true);
-    expect(mocks.syncDataTables).not.toHaveBeenCalled();
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(3000);
+      await vi.advanceTimersByTimeAsync(0);
     });
 
     expect(mocks.syncDataTables).toHaveBeenCalledWith('u1', syncTables);
@@ -238,6 +237,9 @@ describe('usePeriodicSync', () => {
     const { unmount } = renderHook(() => usePeriodicSync('u1'));
 
     unmount();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
 
     expect(mocks.dataSyncBeforeSessionEnd).toHaveBeenCalledWith('u1');
     expect(useSyncStore.getState().isSynchronized).toBe(false);

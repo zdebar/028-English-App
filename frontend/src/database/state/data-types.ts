@@ -27,10 +27,14 @@ export type TopicDetailData = Readonly<{
 
 export type HomeDataPackage = Readonly<{
   levels: ReturnType<typeof import('@/database/models/levels').aggregateLevels>;
-  completedLessonsToday: number;
   practiceAvailability: PracticeAvailabilityData;
   hasActivePronunciationGroups: boolean;
   soundGroups: GroupType[];
+}>;
+
+export type LessonCompletionHistoryDay = Readonly<{
+  date: string;
+  count: number;
 }>;
 
 export type ReviewPracticePackage = Readonly<{
@@ -53,6 +57,7 @@ export type InitialTrainingPackage = PreparedInitialLesson & Readonly<{
 
 export type DataPackageMap = Readonly<{
   home: HomeDataPackage;
+  'lesson-completion-history': LessonCompletionHistoryDay[];
   'overview-menu': OverviewAvailabilityData;
   'grammar-overview': GrammarTopicWithGroups[];
   'topics-overview': GroupType[];
@@ -68,6 +73,7 @@ export type DataPackageMap = Readonly<{
 
 export type DataPackageRequest =
   | Readonly<{ kind: 'home' }>
+  | Readonly<{ kind: 'lesson-completion-history' }>
   | Readonly<{ kind: 'overview-menu' }>
   | Readonly<{ kind: 'grammar-overview' }>
   | Readonly<{ kind: 'topics-overview' }>

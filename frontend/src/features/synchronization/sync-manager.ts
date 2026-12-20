@@ -38,7 +38,6 @@ class SyncOfflineError extends Error {
 export class SyncManager {
   private activeUserId: string | null = null;
   private inFlightSync: InFlightSync | null = null;
-  private initialSyncTimer: ReturnType<typeof setTimeout> | null = null;
   private periodicSyncTimer: ReturnType<typeof setInterval> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private cancelPendingDelay: (() => void) | null = null;
@@ -62,10 +61,8 @@ export class SyncManager {
     if (!userId) return;
 
     useSyncStore.getState().setSynchronizing(true);
-    this.initialSyncTimer = globalThis.setTimeout(() => {
-      void this.requestSync(userId, ...DATA_SYNC_TABLES, AUDIO_ARCHIVES_TASK, ORPHANED_AUDIO_TASK)
-        .catch((error: unknown) => reportError('Failed to start data synchronization', error));
-    }, 3_000);
+    void this.requestSync(userId, ...DATA_SYNC_TABLES, AUDIO_ARCHIVES_TASK, ORPHANED_AUDIO_TASK)
+      .catch((error: unknown) => reportError('Failed to start data synchronization', error));
     this.periodicSyncTimer = globalThis.setInterval(() => {
       void this.requestSync(userId, ...DATA_SYNC_TABLES, AUDIO_ARCHIVES_TASK, ORPHANED_AUDIO_TASK)
         .catch((error: unknown) => reportError('Failed to start data synchronization', error));
@@ -259,12 +256,10 @@ export class SyncManager {
   }
 
   private stopTimers(): void {
-    if (this.initialSyncTimer !== null) globalThis.clearTimeout(this.initialSyncTimer);
     if (this.periodicSyncTimer !== null) globalThis.clearInterval(this.periodicSyncTimer);
     this.clearRetryTimer();
     this.cancelPendingDelay?.();
     if (this.onlineListener) globalThis.removeEventListener?.('online', this.onlineListener);
-    this.initialSyncTimer = null;
     this.periodicSyncTimer = null;
     this.onlineListener = null;
   }

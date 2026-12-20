@@ -15,7 +15,7 @@ This catalog maps visible behavior to its current feature owner and the data pat
 | Area | Entry points | Data and behavior |
 | --- | --- | --- |
 | Signed-out Home | **pages/Home.tsx**, auth buttons | Shows app information and sign-in options. |
-| Signed-in Home | **features/dashboard/Dashboard.tsx**, **features/practice/PracticeButton.tsx** | Reads level progress and practice availability from the Home package. |
+| Signed-in Home | **features/dashboard/Dashboard.tsx**, **features/practice/PracticeButton.tsx** | Reads level progress and practice availability from the Home package. The dashboard links to the completed lesson history. |
 | Review | **pages/Practice.tsx**, **features/practice/hooks/use-practice-deck.ts** | Selects due grammar or vocabulary items, saves answers locally before advancing, and keeps the active session queue stable. |
 | Initial training | **pages/InitialTrainingPractice.tsx**, **features/practice/hooks/use-initial-training-deck.ts** | Resumes unfinished lessons before starting new ones. A correct answer or explicit skip saves progress in both directions. |
 | Practice detail | **features/practice/PracticeSessionCard.tsx** and detail components | Displays item audio, note, and grammar context from prepared packages. |
@@ -29,6 +29,7 @@ Topics, grammar, vocabulary, sounds, and pronunciation read typed packages prepa
 | Feature | Routes | Main data |
 | --- | --- | --- |
 | Overview menu | **/overviews** | Availability for grammar, topics, vocabulary, and sounds. |
+| Completed lesson history | **/lesson-completion-history** | Daily completed lesson counts from the earliest recorded completion, cached from user lesson rows. |
 | Topics | **/topics**, **/topics/:topicId** | Topic groups and initiated member items. |
 | Grammar | **/grammar** | Grammar groups, their hierarchy, and initiated examples. |
 | Vocabulary | **/vocabulary** | Initiated vocabulary, notes, and sound groups. |
