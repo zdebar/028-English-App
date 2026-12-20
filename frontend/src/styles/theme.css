@@ -45,6 +45,14 @@
   --color-new-progress-light: white;
   --color-old-progress-light: #64c4ed;
   --color-old-progress-dark: #e3a60a;
+  --color-completion-zero-light: #cbd5e1;
+  --color-completion-zero-dark: #4b5563;
+  --color-completion-one-light: #e3f3fb;
+  --color-completion-one-dark: #5c4815;
+  --color-completion-two-light: #b2e4f6;
+  --color-completion-two-dark: #8c6911;
+  --color-completion-three-light: #8bcfef;
+  --color-completion-three-dark: #b8840c;
   --color-new-progress-dark: #f7d565;
   --color-divisions: #747474;
 

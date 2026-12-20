@@ -9,6 +9,7 @@ import type {
   GrammarGroupWithChunks,
   GrammarTopicWithGroups,
   DataManagerState,
+  LessonCompletionHistoryDay,
   PreparedInitialLesson,
   ReviewAvailability,
   ReviewDeckData,
@@ -244,13 +245,36 @@ export function selectLevelOverview(data: AppDataSnapshot, userId: string, today
   );
 }
 
-export function selectCompletedLessonsToday(data: AppDataSnapshot, userId: string, today: string): number {
-  return data.user_lessons.filter((lesson) =>
-    lesson.user_id === userId &&
-    !lesson.deleted_at &&
-    lesson.completed_at !== null &&
-    getLocalDateKeyFromUTC(lesson.completed_at) === today,
-  ).length;
+export function selectLessonCompletionHistory(
+  data: AppDataSnapshot,
+  userId: string,
+  today: string,
+): LessonCompletionHistoryDay[] {
+  const countsByDate = new Map<string, number>();
+  for (const lesson of data.user_lessons) {
+    if (lesson.user_id !== userId || !lesson.completed_at) continue;
+    const completionDate = getLocalDateKeyFromUTC(lesson.completed_at);
+    if (completionDate > today) continue;
+    countsByDate.set(completionDate, (countsByDate.get(completionDate) ?? 0) + 1);
+  }
+
+  let firstCompletionDate: string | null = null;
+  for (const date of countsByDate.keys()) {
+    if (firstCompletionDate === null || date < firstCompletionDate) firstCompletionDate = date;
+  }
+  if (!firstCompletionDate) return [];
+
+  const history: LessonCompletionHistoryDay[] = [];
+  for (let date = firstCompletionDate; date <= today; date = getNextLocalDateKey(date)) {
+    history.push({ date, count: countsByDate.get(date) ?? 0 });
+  }
+  return history;
+}
+
+function getNextLocalDateKey(dateKey: string): string {
+  const date = new Date(`${dateKey}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
 }
 
 // -- Practice availability and deck selectors --

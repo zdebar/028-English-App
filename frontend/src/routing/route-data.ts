@@ -5,6 +5,11 @@ export async function loadOverviewAvailabilityData(userId: string): Promise<null
   return null;
 }
 
+export async function loadLessonCompletionHistoryData(userId: string): Promise<null> {
+  await ensureDataPackage(userId, { kind: 'lesson-completion-history' });
+  return null;
+}
+
 export async function loadGrammarOverviewData(userId: string): Promise<null> {
   await ensureDataPackage(userId, { kind: 'grammar-overview' });
   return null;

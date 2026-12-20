@@ -27,7 +27,7 @@ These guides describe the current frontend boundaries and point to the code that
 | IndexedDB models | **frontend/src/database/models/** |
 | Practice behavior | **frontend/src/features/practice/** |
 | Audio playback and archive cache | **frontend/src/features/audio/** and **frontend/src/database/audio/** |
-| Overview pages | **frontend/src/features/overviews/**, **topics/**, **grammar/**, **vocabulary/**, **sounds/**, **pronunciation/** |
+| Overview pages | **frontend/src/features/overviews/**, **topics/**, **grammar/**, **vocabulary/**, **sounds/**, **pronunciation/**, **lesson-history/** |
 
 ## Maintenance
 

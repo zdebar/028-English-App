@@ -32,7 +32,7 @@ Paths are declared in **frontend/src/config/routes.config.ts** and wired in **fr
 | --- | --- | --- |
 | Public | Home, privacy policy, guide | Home loader prepares Home package for a signed-in user. |
 | Practice | Grammar review, vocabulary review, initial training | Loaders ensure the relevant review or training package before rendering. |
-| Overviews | Overviews, topics, grammar, vocabulary, sounds, pronunciation | Each route ensures its page package before navigation. |
+| Overviews | Overviews, topics, grammar, vocabulary, sounds, pronunciation, completed lesson history | Each route ensures its page package before navigation. |
 | Details | Topic, sound, pronunciation group details | The loader validates the route ID and prepares the parameter-specific package. |
 | Profile | Profile | Uses auth/profile state and does not require a curriculum package. |
 

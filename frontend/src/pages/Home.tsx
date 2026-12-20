@@ -13,7 +13,6 @@ import ConvertAnonymousUserButton from '@/features/auth/ConvertAnonymousUserButt
 import SimulateDataButton from '@/features/synchronization/SimulateDataButton';
 import PracticeButton from '@/features/practice/PracticeButton';
 import HelpButton from '@/features/help/HelpButton';
-import { useCurrentUserDataPackage } from '@/database/state/use-current-user-data-package';
 
 const HOME_TEXT_ACTION_CLASS_NAME =
   'color-info font-headings text-center text-lg decoration-current underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2';
@@ -61,11 +60,16 @@ export default function Home(): JSX.Element {
               {TEXTS.syncWarning}
             </p>
             <div className="relative mb-[calc(var(--height-button)+var(--spacing))]">
-              <Dashboard />
+              <Link
+                to={ROUTES.lessonCompletionHistory}
+                aria-label={TEXTS.lessonCompletionHistory}
+                className="block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                <Dashboard />
+              </Link>
               <div className="absolute right-0 bottom-[calc(-1*var(--height-button)-var(--spacing))] flex items-center">
                 <HelpButton />
               </div>
-              <CompletedLessonsToday userId={userId} />
             </div>
           </div>
         </div>
@@ -93,16 +97,5 @@ function HomeActionLinks(): JSX.Element {
       </Link>
       <InstallPWAButton className={HOME_TEXT_ACTION_CLASS_NAME} />
     </div>
-  );
-}
-
-function CompletedLessonsToday({ userId }: Readonly<{ userId: string }>): JSX.Element | null {
-  const { data } = useCurrentUserDataPackage(userId, { kind: 'home' });
-  if (!data) return null;
-
-  return (
-    <p className="absolute m-0 items-center p-2 whitespace-nowrap">
-      {TEXTS.completedLessonsToday}: {data.completedLessonsToday}
-    </p>
   );
 }

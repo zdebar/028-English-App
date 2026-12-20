@@ -9,6 +9,7 @@ import type { AudioCacheSnapshot } from '@/features/audio/use-audio-loader';
 import { normalizeAudioInput } from '@/utils/audio.utils';
 import {
   loadInitialTrainingData,
+  loadLessonCompletionHistoryData,
   loadOverviewAvailabilityData,
   loadPronunciationOverviewData,
   loadPronunciationGroupDetailData,
@@ -49,6 +50,9 @@ export async function loadInitialTrainingRoute(): Promise<AudioCacheSnapshot> {
 
 export const loadOverviewsRoute = () =>
   loadProtectedData('overviews', loadOverviewAvailabilityData);
+
+export const loadLessonCompletionHistoryRoute = () =>
+  loadProtectedData('lesson completion history', loadLessonCompletionHistoryData);
 
 export const loadTopicsRoute = () =>
   loadProtectedData('topics', loadTopicsOverviewData);
