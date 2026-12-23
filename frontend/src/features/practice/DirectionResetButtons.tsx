@@ -37,7 +37,7 @@ export default function DirectionResetButtons({
         <DirectionResetButton
           key={direction}
           direction={direction}
-          label={`${TEXTS.restartProgress}: ${getReviewDirectionCodeLabel(direction, targetLanguageCode)}`}
+          label={`${TEXTS.restartProgress} ${getReviewDirectionCodeLabel(direction, targetLanguageCode)}`}
           modalTitle={modalTitle}
           modalText={TEXTS.restartDirectionProgressDescription}
           onReset={onReset}

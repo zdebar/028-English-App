@@ -22,7 +22,7 @@ export default function DirectionResetButton({
 }: DirectionResetButtonProps): JSX.Element {
   return (
     <ButtonWithModal
-      className="h-input w-full justify-center font-bold"
+      className="h-input w-full justify-center"
       modalTitle={modalTitle}
       modalText={modalText}
       title={title}
