@@ -11,8 +11,8 @@ export const HOME_TEXTS = {
     'Aplikace po přihlášení ukládá cvičební data do úložiště Vašeho prohlížeče. Účet je možno kdykoliv smazat, včetně všech dat.',
   installButton: 'Nainstalovat aplikaci',
   installButtonTooltip: 'Nainstalovat PWA aplikaci.',
-  learningLanguage: 'Učební jazyk',
-  chooseLanguage: 'Vyberte učební jazyk',
+  learningLanguage: 'Učený jazyk',
+  chooseLanguage: 'Vyberte učený jazyk',
   noActiveLanguage: 'Vyberte jazyk, který chcete začít procvičovat.',
   startLanguageTitle: 'Začít nový jazyk?',
   startLanguagePrompt: (languageName: string) =>

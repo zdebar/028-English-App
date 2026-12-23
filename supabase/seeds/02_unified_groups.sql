@@ -130,25 +130,16 @@ JOIN public.groups sound ON sound.type = 'sound' AND sound.deleted_at IS NULL
   AND sound.name <> '' AND POSITION(sound.name IN legacy.name) > 0
 ON CONFLICT (parent_group_id, child_group_id) DO NOTHING;
 
-DO $$
-BEGIN
-  IF EXISTS (
-    SELECT item.sort_order / 1000
-    FROM seed_legacy.items item
-    WHERE item.grammar_chunk_id IS NOT NULL
-    GROUP BY item.sort_order / 1000
-    HAVING COUNT(DISTINCT item.grammar_chunk_id) > 1
-  ) THEN
-    RAISE EXCEPTION 'A seeded lesson maps to multiple grammar groups';
-  END IF;
-END $$;
-
+-- A lesson can contain items from several grammar chunks. Its optional group_id
+-- can represent only one chunk, so assign it only when the mapping is unambiguous.
 UPDATE public.lessons lesson
 SET group_id = map.group_id
 FROM (
-  SELECT DISTINCT sort_order / 1000 AS lesson_id, grammar_chunk_id
+  SELECT sort_order / 1000 AS lesson_id, MIN(grammar_chunk_id) AS grammar_chunk_id
   FROM seed_legacy.items
   WHERE grammar_chunk_id IS NOT NULL
+  GROUP BY sort_order / 1000
+  HAVING COUNT(DISTINCT grammar_chunk_id) = 1
 ) source
 JOIN group_seed_map map ON map.source_table = 'grammar_chunks' AND map.source_id = source.grammar_chunk_id
 WHERE lesson.id = source.lesson_id;
