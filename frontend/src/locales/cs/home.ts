@@ -12,7 +12,7 @@ export const HOME_TEXTS = {
   installButton: 'Nainstalovat aplikaci',
   installButtonTooltip: 'Nainstalovat PWA aplikaci.',
   learningLanguage: 'Učený jazyk',
-  chooseLanguage: 'Vyberte učený jazyk',
+  chooseLanguage: 'Vyberte…',
   noActiveLanguage: 'Vyberte jazyk, který chcete začít procvičovat.',
   startLanguageTitle: 'Začít nový jazyk?',
   startLanguagePrompt: (languageName: string) =>
