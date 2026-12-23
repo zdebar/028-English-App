@@ -24,6 +24,9 @@ export const PRACTICE_TEXTS = {
   skipHoldInfoToast: 'Pro dokončení položky podržte tlačítko.',
   skipSuccessToast: 'Položka byla dokončena.',
   skipErrorToast: 'Dokončení položky se nezdařilo.',
+  easyHoldInfoToast: 'Pro označení položky jako snadné podržte tlačítko.',
+  easySuccessToast: 'Položka byla označena jako snadná.',
+  easyErrorToast: 'Označení položky jako snadné se nezdařilo.',
   volume: 'Nastavení hlasitosti',
   reviewCompleted: 'Dokončeno opakování',
 } as const;

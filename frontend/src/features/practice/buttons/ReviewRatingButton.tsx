@@ -2,6 +2,7 @@ import ForwardIcon from '@/components/UI/icons/ForwardIcon';
 import ChevronRightIcon from '@/components/UI/icons/ChevronRightIcon';
 import { TEXTS } from '@/locales/cs';
 import ControlButton from './ControlButton';
+import HoldControlButton from './HoldControlButton';
 
 type ReviewRating = 'known' | 'easy';
 
@@ -22,6 +23,22 @@ const RATING_ICONS = {
 } as const;
 
 export default function ReviewRatingButton({ rating, onClick, disabled }: ReviewRatingButtonProps) {
+  if (rating === 'easy' && onClick) {
+    return (
+      <HoldControlButton
+        dataTestId="easy-btn"
+        onConfirm={onClick}
+        disabled={disabled}
+        icon={RATING_ICONS.easy}
+        label={RATING_LABELS.easy}
+        className="pos-help-top-right"
+        holdInfoText={TEXTS.easyHoldInfoToast}
+        successText={TEXTS.easySuccessToast}
+        errorText={TEXTS.easyErrorToast}
+      />
+    );
+  }
+
   return (
     <ControlButton
       data-testid={`${rating}-btn`}
