@@ -56,16 +56,13 @@ function LessonCompletionHeatmap({
   return (
     <section aria-label={TEXTS.lessonCompletionHistory} className="flex flex-col">
       {yearSections.map((section) => (
-        <section key={section.year} aria-label={String(section.year)} className="p-4">
-          <h2 className="m-0 pb-2 text-center font-headings text-sm">{section.year}</h2>
+        <section key={section.year} aria-label={String(section.year)} className="py-4">
+          <h2 className="font-headings m-0 pb-2 text-center text-sm">{section.year}</h2>
           <div className="flex flex-col gap-1">
             {section.weeks.map((week) => (
               <div key={week.startDate} className="grid w-full grid-cols-7 gap-1">
                 {week.days.map((day, dayIndex) => (
-                  <CompletionDayCell
-                    key={day?.date ?? `${week.startDate}-${dayIndex}`}
-                    day={day}
-                  />
+                  <CompletionDayCell key={day?.date ?? `${week.startDate}-${dayIndex}`} day={day} />
                 ))}
               </div>
             ))}
