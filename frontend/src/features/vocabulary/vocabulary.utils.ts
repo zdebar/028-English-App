@@ -29,7 +29,7 @@ export function formatVocabularyDateTime(isoDate: string | null | undefined): st
   return VOCABULARY_DATE_TIME_FORMATTER.format(date);
 }
 
-export type DisplayField = 'czech' | 'english';
+export type DisplayField = 'czech' | 'target_text';
 
 const CZECH_SORT_ORDER = [
   'a',
@@ -107,7 +107,7 @@ export function compareCzechStrings(leftValue: string, rightValue: string): numb
  * Filters the sorted words based on the search term and display field, returning only the visible count.
  * @param sortedWords - The array of words sorted by the display field.
  * @param searchTerm - The search term to filter the words.
- * @param displayField - The field to display (czech or english).
+ * @param displayField - The field to display (Czech or the selected target language).
  * @param visibleCount - The maximum number of items to return.
  * @returns An array of filtered words based on the search term and display field.
  */

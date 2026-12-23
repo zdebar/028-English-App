@@ -9,8 +9,8 @@ const SRS_LENGTH = config.srs.intervals.length;
 
 function makeItem(overrides: Partial<UserItemLocal> = {}): UserItemLocal {
   return {
-    progress_cz_to_en: 0,
-    mastered_at_cz_to_en: NULL_DATE,
+    progress_source_to_target: 0,
+    mastered_at_source_to_target: NULL_DATE,
     ...overrides,
   } as UserItemLocal;
 }
@@ -27,7 +27,7 @@ describe('progress utilities', () => {
       'an initial-training skip',
       {
         started_at: NULL_DATE,
-        mastered_at_cz_to_en: '2026-08-31T10:00:00.000Z',
+        mastered_at_source_to_target: '2026-08-31T10:00:00.000Z',
       },
       true,
     ],

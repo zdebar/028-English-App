@@ -24,6 +24,7 @@ type SyncTaskOutcomes = ReadonlyMap<SyncTaskId, TaskErrors | null>;
 
 type InFlightSync = Readonly<{
   userId: string;
+  languageId: number | null;
   promise: Promise<void>;
 }>;
 
@@ -37,7 +38,10 @@ class SyncOfflineError extends Error {
 /** Owns the scheduled sync work and retry state for one application lifecycle. */
 export class SyncManager {
   private activeUserId: string | null = null;
-  private inFlightSync: InFlightSync | null = null;
+  private activeLanguageId: number | null = null;
+  private activeLanguageCode: string | null = null;
+  private lastStoppedScopeKey: string | null = null;
+  private readonly inFlightSyncs = new Map<string, InFlightSync>();
   private periodicSyncTimer: ReturnType<typeof setInterval> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private cancelPendingDelay: (() => void) | null = null;
@@ -48,10 +52,17 @@ export class SyncManager {
   private readonly reportedFailureKeys = new Set<string>();
 
   /** Starts scheduled synchronization for the authenticated user. */
-  start(userId: string | null): void {
-    if (this.activeUserId === userId) return;
+  start(userId: string | null, languageId: number | null = null, languageCode: string | null = null): void {
+    if (
+      this.activeUserId === userId &&
+      this.activeLanguageId === languageId &&
+      this.activeLanguageCode === languageCode
+    ) return;
     this.stopTimers();
     this.activeUserId = userId;
+    this.activeLanguageId = languageId;
+    this.activeLanguageCode = languageCode;
+    this.lastStoppedScopeKey = null;
     this.failuresByTask.clear();
     this.reportedFailureKeys.clear();
     this.retryAttempt = 0;
@@ -61,19 +72,20 @@ export class SyncManager {
     if (!userId) return;
 
     useSyncStore.getState().setSynchronizing(true);
-    void this.requestSync(userId, ...DATA_SYNC_TABLES, AUDIO_ARCHIVES_TASK, ORPHANED_AUDIO_TASK)
+    const tasks = getTasksForLanguage(languageId, languageCode);
+    void this.requestSync(userId, languageId, languageCode, ...tasks)
       .catch((error: unknown) => reportError('Failed to start data synchronization', error));
     this.periodicSyncTimer = globalThis.setInterval(() => {
-      void this.requestSync(userId, ...DATA_SYNC_TABLES, AUDIO_ARCHIVES_TASK, ORPHANED_AUDIO_TASK)
+      void this.requestSync(userId, languageId, languageCode, ...tasks)
         .catch((error: unknown) => reportError('Failed to start data synchronization', error));
     }, config.sync.periodicSyncInterval);
 
     this.onlineListener = () => {
-      if (!isOnline() || !this.isActiveUser(userId)) return;
+      if (!isOnline() || !this.isActiveScope(userId, languageId)) return;
       const retryableTasks = this.getRetryableTaskIds();
       if (retryableTasks.length === 0) return;
       this.clearRetryTimer();
-      void this.requestSync(userId, ...retryableTasks)
+      void this.requestSync(userId, languageId, languageCode, ...retryableTasks)
         .catch((error: unknown) => reportError('Failed to retry data synchronization', error));
     };
     globalThis.addEventListener?.('online', this.onlineListener);
@@ -83,7 +95,12 @@ export class SyncManager {
   stop(expectedUserId?: string | null): void {
     if (expectedUserId !== undefined && expectedUserId !== this.activeUserId) return;
     this.stopTimers();
+    this.lastStoppedScopeKey = this.activeUserId
+      ? this.getScopeKey(this.activeUserId, this.activeLanguageId)
+      : null;
     this.activeUserId = null;
+    this.activeLanguageId = null;
+    this.activeLanguageCode = null;
     this.failuresByTask.clear();
     this.reportedFailureKeys.clear();
     this.retryAttempt = 0;
@@ -93,37 +110,47 @@ export class SyncManager {
 
   /** Returns the active run so callers can wait before session-end synchronization. */
   waitForIdle(): Promise<void> | null {
-    return this.inFlightSync?.promise ?? null;
+    const activeScope = this.activeUserId ? this.getActiveScopeKey() : this.lastStoppedScopeKey;
+    return activeScope ? this.inFlightSyncs.get(activeScope)?.promise ?? null : null;
   }
 
-  private requestSync(userId: string, ...requestedTasks: readonly SyncTaskId[]): Promise<void> {
-    if (!this.isActiveUser(userId) || requestedTasks.length === 0) return Promise.resolve();
-    if (this.inFlightSync) {
-      if (this.inFlightSync.userId === userId) return this.inFlightSync.promise;
-      return this.inFlightSync.promise.then(() => this.requestSync(userId, ...requestedTasks));
-    }
+  private requestSync(
+    userId: string,
+    languageId: number | null,
+    languageCode: string | null,
+    ...requestedTasks: readonly SyncTaskId[]
+  ): Promise<void> {
+    if (!this.isActiveScope(userId, languageId) || requestedTasks.length === 0) return Promise.resolve();
+    const scopeKey = this.getScopeKey(userId, languageId);
+    const existingSync = this.inFlightSyncs.get(scopeKey);
+    if (existingSync) return existingSync.promise;
 
-    const promise = this.performSync(userId, requestedTasks)
+    const promise = this.performSync(userId, languageId, languageCode, requestedTasks)
       .catch((error: unknown) => {
         reportError('Unexpected synchronization manager error', error);
       });
     let trackedSync: InFlightSync | null = null;
     const trackedPromise = promise.finally(() => {
-      if (this.inFlightSync === trackedSync) this.inFlightSync = null;
+      if (this.inFlightSyncs.get(scopeKey) === trackedSync) this.inFlightSyncs.delete(scopeKey);
     });
-    trackedSync = { userId, promise: trackedPromise };
-    this.inFlightSync = trackedSync;
+    trackedSync = { userId, languageId, promise: trackedPromise };
+    this.inFlightSyncs.set(scopeKey, trackedSync);
     return trackedPromise;
   }
 
-  private async performSync(userId: string, requestedTasks: readonly SyncTaskId[]): Promise<void> {
-    if (!this.isActiveUser(userId)) return;
+  private async performSync(
+    userId: string,
+    languageId: number | null,
+    languageCode: string | null,
+    requestedTasks: readonly SyncTaskId[],
+  ): Promise<void> {
+    if (!this.isActiveScope(userId, languageId)) return;
     useSyncStore.getState().setSynchronizing(true);
 
     const pendingTasks = [...new Set(requestedTasks)];
     if (!isOnline()) {
-      this.applyTaskOutcomes(userId, new Map(pendingTasks.map((task) => [task, [new SyncOfflineError()]])));
-      this.finishSyncState(userId);
+      this.applyTaskOutcomes(userId, languageId, new Map(pendingTasks.map((task) => [task, [new SyncOfflineError()]])));
+      this.finishSyncState(userId, languageId, languageCode);
       return;
     }
 
@@ -131,16 +158,16 @@ export class SyncManager {
       if (attempt > 0) {
         const retryDelay = this.getQuickRetryDelay(pendingTasks, attempt - 1);
         await this.delay(retryDelay);
-        if (!this.isActiveUser(userId)) return;
+        if (!this.isActiveScope(userId, languageId)) return;
         if (!isOnline()) {
-          this.applyTaskOutcomes(userId, new Map(pendingTasks.map((task) => [task, [new SyncOfflineError()]])));
+          this.applyTaskOutcomes(userId, languageId, new Map(pendingTasks.map((task) => [task, [new SyncOfflineError()]])));
           break;
         }
       }
 
-      const outcomes = await runTaskBatch(userId, pendingTasks);
-      if (!this.isActiveUser(userId)) return;
-      this.applyTaskOutcomes(userId, outcomes);
+      const outcomes = await runTaskBatch(userId, languageId, languageCode, pendingTasks);
+      if (!this.isActiveScope(userId, languageId)) return;
+      this.applyTaskOutcomes(userId, languageId, outcomes);
 
       const retryableTasks = [...outcomes.keys()].filter((task) => {
         const errors = this.failuresByTask.get(task);
@@ -150,11 +177,11 @@ export class SyncManager {
       if (pendingTasks.length === 0) break;
     }
 
-    this.finishSyncState(userId);
+    this.finishSyncState(userId, languageId, languageCode);
   }
 
-  private applyTaskOutcomes(userId: string, outcomes: SyncTaskOutcomes): void {
-    if (!this.isActiveUser(userId)) return;
+  private applyTaskOutcomes(userId: string, languageId: number | null, outcomes: SyncTaskOutcomes): void {
+    if (!this.isActiveScope(userId, languageId)) return;
 
     if (outcomes.has(AUDIO_ARCHIVES_TASK)) this.clearAudioArchiveFailures();
     for (const [task, errors] of outcomes) {
@@ -163,8 +190,8 @@ export class SyncManager {
     }
   }
 
-  private finishSyncState(userId: string): void {
-    if (!this.isActiveUser(userId)) return;
+  private finishSyncState(userId: string, languageId: number | null, languageCode: string | null): void {
+    if (!this.isActiveScope(userId, languageId)) return;
 
     const failedTasks = [...this.failuresByTask.keys()];
     const retryableTasks = this.getRetryableTaskIds();
@@ -193,7 +220,7 @@ export class SyncManager {
       this.hasShownFailureToast = true;
     }
 
-    if (retryableTasks.length > 0) this.scheduleRetry(userId);
+    if (retryableTasks.length > 0) this.scheduleRetry(userId, languageId, languageCode);
     else this.clearRetryTimer();
   }
 
@@ -209,15 +236,15 @@ export class SyncManager {
     }
   }
 
-  private scheduleRetry(userId: string): void {
+  private scheduleRetry(userId: string, languageId: number | null, languageCode: string | null): void {
     this.clearRetryTimer();
-    if (!isOnline() || !this.isActiveUser(userId)) return;
+    if (!isOnline() || !this.isActiveScope(userId, languageId)) return;
     const retryDelay = this.getScheduledRetryDelay();
     useSyncStore.getState().setSyncDetails([...this.failuresByTask.keys()], Date.now() + retryDelay);
     this.retryTimer = globalThis.setTimeout(() => {
       this.retryTimer = null;
-      if (!this.isActiveUser(userId)) return;
-      void this.requestSync(userId, ...this.getRetryableTaskIds())
+      if (!this.isActiveScope(userId, languageId)) return;
+      void this.requestSync(userId, languageId, languageCode, ...this.getRetryableTaskIds())
         .catch((error: unknown) => reportError('Scheduled synchronization retry failed', error));
     }, retryDelay);
     this.retryAttempt = Math.min(this.retryAttempt + 1, SCHEDULED_RETRY_DELAYS_MS.length - 1);
@@ -269,8 +296,16 @@ export class SyncManager {
     this.retryTimer = null;
   }
 
-  private isActiveUser(userId: string): boolean {
-    return this.activeUserId === userId;
+  private isActiveScope(userId: string, languageId: number | null): boolean {
+    return this.activeUserId === userId && this.activeLanguageId === languageId;
+  }
+
+  private getActiveScopeKey(): string {
+    return this.getScopeKey(this.activeUserId ?? '', this.activeLanguageId);
+  }
+
+  private getScopeKey(userId: string, languageId: number | null): string {
+    return `${userId}:${languageId ?? 'none'}`;
   }
 
   private delay(delayMs: number): Promise<void> {
@@ -312,13 +347,18 @@ export function isRetryableSyncError(error: unknown): boolean {
 }
 
 // -- Sync execution --
-async function runTaskBatch(userId: string, tasks: readonly SyncTaskId[]): Promise<SyncTaskOutcomes> {
+async function runTaskBatch(
+  userId: string,
+  languageId: number | null,
+  languageCode: string | null,
+  tasks: readonly SyncTaskId[],
+): Promise<SyncTaskOutcomes> {
   const outcomes = new Map<SyncTaskId, TaskErrors | null>();
   const dataTables = tasks.filter(isDataSyncTable);
 
   if (dataTables.length > 0) {
     try {
-      const results = await syncDataTables(userId, dataTables);
+      const results = await syncDataTables(userId, dataTables, languageId);
       for (const { table, result } of results) {
         outcomes.set(table, result.status === 'rejected' ? [result.reason] : null);
       }
@@ -327,23 +367,32 @@ async function runTaskBatch(userId: string, tasks: readonly SyncTaskId[]): Promi
     }
   }
 
-  await runAudioArchiveTasks(tasks, outcomes);
+  await runAudioArchiveTasks(tasks, languageCode, outcomes);
   await runOrphanedAudioTask(tasks, outcomes);
   return outcomes;
 }
 
 async function runAudioArchiveTasks(
   tasks: readonly SyncTaskId[],
+  languageCode: string | null,
   outcomes: Map<SyncTaskId, TaskErrors | null>,
 ): Promise<void> {
   const request = getAudioArchiveRequest(tasks);
   if (!request) return;
   try {
-    const summary = await AudioRecord.syncFromRemote(request.archiveNames);
+    const summary = await AudioRecord.syncFromRemote(request.archiveNames, languageCode ?? undefined);
     applyAudioArchiveSummary(request, summary, outcomes);
   } catch (error) {
     outcomes.set(AUDIO_ARCHIVES_TASK, [error]);
   }
+}
+
+function getTasksForLanguage(languageId: number | null, languageCode: string | null): SyncTaskId[] {
+  if (languageId === null) return ['Levels', 'UserLanguages'];
+  const tasks: SyncTaskId[] = [...DATA_SYNC_TABLES];
+  if (languageCode) tasks.push(AUDIO_ARCHIVES_TASK);
+  tasks.push(ORPHANED_AUDIO_TASK);
+  return tasks;
 }
 
 function getAudioArchiveRequest(tasks: readonly SyncTaskId[]): Readonly<{

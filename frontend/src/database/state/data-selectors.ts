@@ -25,7 +25,7 @@ import type { PracticeDeckItem, UserItemLocal } from '@/types/user-item.types';
 
 const NULL_DATE = config.database.nullReplacementDate;
 const REVIEW_KINDS: readonly ReviewKind[] = ['grammar', 'vocabulary'];
-const REVIEW_DIRECTIONS: readonly ReviewDirection[] = ['cz_to_en', 'en_to_cz'];
+const REVIEW_DIRECTIONS: readonly ReviewDirection[] = ['source_to_target', 'target_to_source'];
 type AppDataSource = AppDataSnapshot & Partial<Pick<DataManagerState, 'reviewArrays' | 'nextInitialLesson'>>;
 
 // -- Overview selectors --
@@ -188,7 +188,7 @@ export function selectPronunciationOverview(
       ...groupData,
       contrast_class: getContrastClass(relatedIds, soundById),
       isActive: relatedIds.length > 0 && relatedIds.every((id) => activeSoundIds.has(id)),
-      examples: eligible.slice(0, 4).map((item) => item.english),
+      examples: eligible.slice(0, 4).map((item) => item.target_text),
       unlocked_count: eligible.length,
       total_count: eligible.length,
     };
@@ -250,20 +250,37 @@ export function selectLessonCompletionHistory(
   userId: string,
   today: string,
 ): LessonCompletionHistoryDay[] {
+  const countsByDate = countCompletionsByDate(data.user_lessons, userId, today);
+  const firstCompletionDate = getFirstCompletionDate(countsByDate);
+  if (!firstCompletionDate) return [];
+
+  return buildCompletionHistory(countsByDate, firstCompletionDate, today);
+}
+
+function countCompletionsByDate(
+  lessons: readonly UserLessonType[],
+  userId: string,
+  today: string,
+): Map<string, number> {
   const countsByDate = new Map<string, number>();
-  for (const lesson of data.user_lessons) {
+  for (const lesson of lessons) {
     if (lesson.user_id !== userId || !lesson.completed_at) continue;
     const completionDate = getLocalDateKeyFromUTC(lesson.completed_at);
     if (completionDate > today) continue;
     countsByDate.set(completionDate, (countsByDate.get(completionDate) ?? 0) + 1);
   }
+  return countsByDate;
+}
 
-  let firstCompletionDate: string | null = null;
-  for (const date of countsByDate.keys()) {
-    if (firstCompletionDate === null || date < firstCompletionDate) firstCompletionDate = date;
-  }
-  if (!firstCompletionDate) return [];
+function getFirstCompletionDate(countsByDate: ReadonlyMap<string, number>): string | null {
+  return [...countsByDate.keys()].sort()[0] ?? null;
+}
 
+function buildCompletionHistory(
+  countsByDate: ReadonlyMap<string, number>,
+  firstCompletionDate: string,
+  today: string,
+): LessonCompletionHistoryDay[] {
   const history: LessonCompletionHistoryDay[] = [];
   for (let date = firstCompletionDate; date <= today; date = getNextLocalDateKey(date)) {
     history.push({ date, count: countsByDate.get(date) ?? 0 });
@@ -302,12 +319,12 @@ export function selectReviewAvailability(
   const vocabularyReviewDueCount = getDueCount(arrays.vocabulary, nowIso);
   const reviewDueCounts = {
     grammar: {
-      cz_to_en: getDueCountByDirection(arrays.grammar, 'cz_to_en', nowIso),
-      en_to_cz: getDueCountByDirection(arrays.grammar, 'en_to_cz', nowIso),
+      source_to_target: getDueCountByDirection(arrays.grammar, 'source_to_target', nowIso),
+      target_to_source: getDueCountByDirection(arrays.grammar, 'target_to_source', nowIso),
     },
     vocabulary: {
-      cz_to_en: getDueCountByDirection(arrays.vocabulary, 'cz_to_en', nowIso),
-      en_to_cz: getDueCountByDirection(arrays.vocabulary, 'en_to_cz', nowIso),
+      source_to_target: getDueCountByDirection(arrays.vocabulary, 'source_to_target', nowIso),
+      target_to_source: getDueCountByDirection(arrays.vocabulary, 'target_to_source', nowIso),
     },
   };
   return {
@@ -329,12 +346,12 @@ export function selectReviewDeck(
 ): ReviewDeckData {
   const arrays = data.reviewArrays ?? selectReviewArrays(data, userId);
   const allowFallback = requestedDirection === undefined;
-  let direction = requestedDirection ?? 'cz_to_en';
+  let direction = requestedDirection ?? 'source_to_target';
   let selected = arrays[reviewKind].filter((item) => item.review_direction === direction);
   let other = arrays[reviewKind].filter((item) => item.review_direction !== direction);
   let due = selected.filter((item) => isReviewItemDue(item, now, direction));
-  if (due.length === 0 && allowFallback && direction === 'cz_to_en') {
-    direction = 'en_to_cz';
+  if (due.length === 0 && allowFallback && direction === 'source_to_target') {
+    direction = 'target_to_source';
     [selected, other] = [other, selected];
     due = selected.filter((item) => isReviewItemDue(item, now, direction));
   }
@@ -369,7 +386,7 @@ export function buildPreparedInitialLesson(data: AppDataSnapshot, userId: string
     .filter((item) => item.user_id === userId && item.lesson_id === lesson.id)
     .filter((item) =>
       item.deleted_at === NULL_DATE &&
-      item.is_cz_to_en_enabled !== false &&
+      item.is_source_to_target_enabled !== false &&
       item.started_at === NULL_DATE &&
       !isInitialTrainingSkipped(item),
     )

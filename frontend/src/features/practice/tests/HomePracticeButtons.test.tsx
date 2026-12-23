@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type ReviewKind = 'grammar' | 'vocabulary';
-type ReviewDirection = 'cz_to_en' | 'en_to_cz';
+type ReviewDirection = 'source_to_target' | 'target_to_source';
 
 const mocks = vi.hoisted(() => ({
   navigationButtonRender: vi.fn(),
@@ -14,8 +14,8 @@ const mocks = vi.hoisted(() => ({
     grammarReviewDueCount: 0,
     vocabularyReviewDueCount: 0,
     reviewDueCounts: {
-      grammar: { cz_to_en: 0, en_to_cz: 0 },
-      vocabulary: { cz_to_en: 0, en_to_cz: 0 },
+      grammar: { source_to_target: 0, target_to_source: 0 },
+      vocabulary: { source_to_target: 0, target_to_source: 0 },
     },
     nextReviewAt: null as string | null,
     initialTrainingAvailable: true,
@@ -75,8 +75,8 @@ describe('Home practice buttons', () => {
       grammarReviewDueCount: 0,
       vocabularyReviewDueCount: 0,
       reviewDueCounts: {
-        grammar: { cz_to_en: 0, en_to_cz: 0 },
-        vocabulary: { cz_to_en: 0, en_to_cz: 0 },
+        grammar: { source_to_target: 0, target_to_source: 0 },
+        vocabulary: { source_to_target: 0, target_to_source: 0 },
       },
       nextReviewAt: null,
       initialTrainingAvailable: true,
@@ -88,61 +88,61 @@ describe('Home practice buttons', () => {
     mocks.availability.grammarReviewReadyAt = new Date().toISOString();
     render(<PracticeButtons />);
 
-    const czToEnButton = reviewButton('grammar', 'cz_to_en');
+    const czToEnButton = reviewButton('grammar', 'source_to_target');
     expect(czToEnButton.disabled).toBe(true);
     expect(within(czToEnButton).getByText('0')).toBeTruthy();
   });
 
   it('shows the matching direction count in its own badge', () => {
-    mocks.availability.reviewDueCounts.grammar.cz_to_en = 2;
+    mocks.availability.reviewDueCounts.grammar.source_to_target = 2;
     render(<PracticeButtons />);
 
-    expect(within(reviewButton('grammar', 'cz_to_en')).getByText('2')).toBeTruthy();
-    expect(within(reviewButton('grammar', 'en_to_cz')).getByText('0')).toBeTruthy();
+    expect(within(reviewButton('grammar', 'source_to_target')).getByText('2')).toBeTruthy();
+    expect(within(reviewButton('grammar', 'target_to_source')).getByText('0')).toBeTruthy();
   });
 
   it('enables only the review directions that have due items', () => {
     mocks.availability.grammarReviewDueCount = 1;
     mocks.availability.vocabularyReviewDueCount = 1;
-    mocks.availability.reviewDueCounts.grammar.cz_to_en = 1;
-    mocks.availability.reviewDueCounts.vocabulary.en_to_cz = 1;
+    mocks.availability.reviewDueCounts.grammar.source_to_target = 1;
+    mocks.availability.reviewDueCounts.vocabulary.target_to_source = 1;
     render(<PracticeButtons />);
 
-    expect(reviewButton('grammar', 'cz_to_en').disabled).toBe(false);
-    expect(reviewButton('grammar', 'en_to_cz').disabled).toBe(true);
-    expect(reviewButton('vocabulary', 'cz_to_en').disabled).toBe(true);
-    expect(reviewButton('vocabulary', 'en_to_cz').disabled).toBe(false);
+    expect(reviewButton('grammar', 'source_to_target').disabled).toBe(false);
+    expect(reviewButton('grammar', 'target_to_source').disabled).toBe(true);
+    expect(reviewButton('vocabulary', 'source_to_target').disabled).toBe(true);
+    expect(reviewButton('vocabulary', 'target_to_source').disabled).toBe(false);
     expect(button('New').disabled).toBe(false);
   });
 
   it('enables vocabulary review when grammar is not ready', () => {
     mocks.availability.grammarReviewReadyAt = new Date(Date.now() + 86_400_000).toISOString();
     mocks.availability.vocabularyReviewDueCount = 1;
-    mocks.availability.reviewDueCounts.vocabulary.cz_to_en = 1;
+    mocks.availability.reviewDueCounts.vocabulary.source_to_target = 1;
     render(<PracticeButtons />);
 
-    expect(reviewButton('grammar', 'cz_to_en').disabled).toBe(true);
-    expect(reviewButton('vocabulary', 'cz_to_en').disabled).toBe(false);
+    expect(reviewButton('grammar', 'source_to_target').disabled).toBe(true);
+    expect(reviewButton('vocabulary', 'source_to_target').disabled).toBe(false);
     expect(button('New').disabled).toBe(false);
   });
 
   it('does not lock the next lesson when reviews reach their limit', () => {
     mocks.availability.grammarReviewDueCount = 20;
     mocks.availability.vocabularyReviewDueCount = 3;
-    mocks.availability.reviewDueCounts.grammar.cz_to_en = 20;
-    mocks.availability.reviewDueCounts.vocabulary.en_to_cz = 3;
+    mocks.availability.reviewDueCounts.grammar.source_to_target = 20;
+    mocks.availability.reviewDueCounts.vocabulary.target_to_source = 3;
     render(<PracticeButtons />);
 
-    expect(reviewButton('grammar', 'cz_to_en').disabled).toBe(false);
-    expect(reviewButton('vocabulary', 'en_to_cz').disabled).toBe(false);
+    expect(reviewButton('grammar', 'source_to_target').disabled).toBe(false);
+    expect(reviewButton('vocabulary', 'target_to_source').disabled).toBe(false);
     expect(button('New').disabled).toBe(false);
   });
 
   it('enables the next lesson when no reviews are due', () => {
     render(<PracticeButtons />);
 
-    expect(reviewButton('grammar', 'cz_to_en').disabled).toBe(true);
-    expect(reviewButton('vocabulary', 'cz_to_en').disabled).toBe(true);
+    expect(reviewButton('grammar', 'source_to_target').disabled).toBe(true);
+    expect(reviewButton('vocabulary', 'source_to_target').disabled).toBe(true);
     expect(button('New').disabled).toBe(false);
   });
 
@@ -152,10 +152,10 @@ describe('Home practice buttons', () => {
 
     expect(button('New').disabled).toBe(true);
     expect(button('Pronunciation practice').disabled).toBe(true);
-    expect(reviewButton('grammar', 'cz_to_en').disabled).toBe(true);
-    expect(reviewButton('grammar', 'en_to_cz').disabled).toBe(true);
-    expect(reviewButton('vocabulary', 'cz_to_en').disabled).toBe(true);
-    expect(reviewButton('vocabulary', 'en_to_cz').disabled).toBe(true);
+    expect(reviewButton('grammar', 'source_to_target').disabled).toBe(true);
+    expect(reviewButton('grammar', 'target_to_source').disabled).toBe(true);
+    expect(reviewButton('vocabulary', 'source_to_target').disabled).toBe(true);
+    expect(reviewButton('vocabulary', 'target_to_source').disabled).toBe(true);
   });
 
   it('shows the two review groups after pronunciation and next-lesson actions', () => {
@@ -169,10 +169,10 @@ describe('Home practice buttons', () => {
     expect(buttons).toHaveLength(6);
     expect(buttons[0]).toBe(button('Pronunciation practice'));
     expect(buttons[1]).toBe(button('New'));
-    expect(buttons[2]).toBe(reviewButton('vocabulary', 'cz_to_en'));
-    expect(buttons[3]).toBe(reviewButton('vocabulary', 'en_to_cz'));
-    expect(buttons[4]).toBe(reviewButton('grammar', 'cz_to_en'));
-    expect(buttons[5]).toBe(reviewButton('grammar', 'en_to_cz'));
+    expect(buttons[2]).toBe(reviewButton('vocabulary', 'source_to_target'));
+    expect(buttons[3]).toBe(reviewButton('vocabulary', 'target_to_source'));
+    expect(buttons[4]).toBe(reviewButton('grammar', 'source_to_target'));
+    expect(buttons[5]).toBe(reviewButton('grammar', 'target_to_source'));
   });
 
   it('keeps next lesson visible but disabled when no unstarted lesson exists', () => {
@@ -191,7 +191,7 @@ function button(name: string): HTMLButtonElement {
 
 function reviewButton(reviewKind: ReviewKind, direction: ReviewDirection): HTMLButtonElement {
   const kindLabel = reviewKind === 'grammar' ? 'Grammar review' : 'Vocabulary review';
-  const directionLabel = direction === 'cz_to_en' ? 'From Czech to English' : 'From English to Czech';
+  const directionLabel = direction === 'source_to_target' ? 'From Czech to English' : 'From English to Czech';
   const dueCount = mocks.availability.reviewDueCounts[reviewKind][direction];
   const accessibleName = `${kindLabel}: ${directionLabel}. Available items: ${dueCount}`;
   return button(accessibleName);

@@ -49,12 +49,12 @@ function InitialTrainingContent({
       note={deck.note}
       grammar={deck.practiceGrammar}
       soundGroups={deck.soundGroups}
-      itemProgressLabel={formatProgress(deck.currentItem.progress_cz_to_en) ?? ''}
+      itemProgressLabel={formatProgress(deck.currentItem.progress_source_to_target) ?? ''}
       progressLabel={deck.progressLabel}
       revealed={deck.revealed}
       czech={deck.czech}
       czechDescription={deck.currentItem.czech_description}
-      english={deck.english}
+      targetText={deck.targetText}
       pronunciation={deck.pronunciation}
       audio={deck.currentItem.audio}
       audioDisabled={deck.audioDisabled}

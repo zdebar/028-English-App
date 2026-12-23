@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  words: [] as Array<{ item_id: number; english: string; czech: string }>,
+  words: [] as Array<{ item_id: number; target_text: string; czech: string }>,
 }));
 
 vi.mock('@/database/state/data-store', () => ({
@@ -23,21 +23,21 @@ describe('useVocabulary live selection', () => {
   });
 
   it('keeps a selected word by item id and closes it after removal', () => {
-    mocks.words = [{ item_id: 1, english: 'house', czech: 'dům' }];
+    mocks.words = [{ item_id: 1, target_text: 'house', czech: 'dům' }];
     const { result, rerender } = renderHook(() => useVocabulary('u1'));
 
     act(() => result.current.setSelectedWord(mocks.words[0] as any));
-    expect(result.current.selectedWord?.english).toBe('house');
+    expect(result.current.selectedWord?.target_text).toBe('house');
 
-    mocks.words = [{ item_id: 1, english: 'home', czech: 'domov' }];
+    mocks.words = [{ item_id: 1, target_text: 'home', czech: 'domov' }];
     rerender();
-    expect(result.current.selectedWord?.english).toBe('home');
+    expect(result.current.selectedWord?.target_text).toBe('home');
 
     mocks.words = [];
     rerender();
     expect(result.current.selectedWord).toBeNull();
 
-    mocks.words = [{ item_id: 1, english: 'returned', czech: 'vrácený' }];
+    mocks.words = [{ item_id: 1, target_text: 'returned', czech: 'vrácený' }];
     rerender();
     expect(result.current.selectedWord).toBeNull();
   });

@@ -14,49 +14,49 @@ type UserItemAPI = Omit<
   | 'is_vocabulary'
   | 'started_at'
   | 'deleted_at'
-  | 'next_at_cz_to_en'
-  | 'mastered_at_cz_to_en'
-  | 'next_at_en_to_cz'
-  | 'mastered_at_en_to_cz'
-  | 'is_cz_to_en_enabled'
-  | 'is_en_to_cz_enabled'
+  | 'next_at_source_to_target'
+  | 'mastered_at_source_to_target'
+  | 'next_at_target_to_source'
+  | 'mastered_at_target_to_source'
+  | 'is_source_to_target_enabled'
+  | 'is_target_to_source_enabled'
 > & {
   is_vocabulary: boolean;
   started_at: string | null;
   deleted_at: string | null;
-  next_at_cz_to_en: string | null;
-  mastered_at_cz_to_en: string | null;
-  next_at_en_to_cz: string | null;
-  mastered_at_en_to_cz: string | null;
-  is_cz_to_en_enabled: boolean;
-  is_en_to_cz_enabled: boolean;
+  next_at_source_to_target: string | null;
+  mastered_at_source_to_target: string | null;
+  next_at_target_to_source: string | null;
+  mastered_at_target_to_source: string | null;
+  is_source_to_target_enabled: boolean;
+  is_target_to_source_enabled: boolean;
 };
 
 type UserItemExport = Pick<
   UserItemAPI,
   | 'user_id'
   | 'item_id'
-  | 'progress_cz_to_en'
+  | 'progress_source_to_target'
   | 'started_at'
   | 'updated_at'
-  | 'next_at_cz_to_en'
-  | 'mastered_at_cz_to_en'
-  | 'progress_en_to_cz'
-  | 'next_at_en_to_cz'
-  | 'mastered_at_en_to_cz'
+  | 'next_at_source_to_target'
+  | 'mastered_at_source_to_target'
+  | 'progress_target_to_source'
+  | 'next_at_target_to_source'
+  | 'mastered_at_target_to_source'
 >;
 
 const NULL_DATE = config.database.nullReplacementDate;
 
 /** Pushes local changes, merges the remote response, and saves its sync cursor. */
-export async function syncUserItemsFromRemote(userId: string): Promise<AppDataSyncResult> {
-  const { lastSyncedAt, newSyncedAt } = await getSyncTimestamps(TableName.UserItems, userId);
-  const localSnapshot = await getUserItems(userId);
+export async function syncUserItemsFromRemote(userId: string, languageId: number): Promise<AppDataSyncResult> {
+  const { lastSyncedAt, newSyncedAt } = await getSyncTimestamps(TableName.UserItems, userId, languageId);
+  const localSnapshot = await getUserItems(userId, languageId);
   const localItems = localSnapshot
     .filter((item) => isWithinSyncWindow(item, lastSyncedAt, newSyncedAt))
     .map(convertLocalToExport);
 
-  const updatedItems = await syncWithRemote(userId, localItems, lastSyncedAt, newSyncedAt);
+  const updatedItems = await syncWithRemote(userId, languageId, localItems, lastSyncedAt, newSyncedAt);
   reportInfo(`Completed ${localItems.length} UserItems push to remote`);
   const { toUpsert, toDelete } = splitDeleted(updatedItems);
   let preservedConcurrentChanges = false;
@@ -64,7 +64,7 @@ export async function syncUserItemsFromRemote(userId: string): Promise<AppDataSy
   let deletedItemIds: number[] = [];
 
   await db.transaction('rw', db.user_items, db.metadata, async () => {
-    const currentItems = await getUserItems(userId);
+    const currentItems = await getUserItems(userId, languageId);
     const concurrentKeys = getConcurrentKeys(localSnapshot, currentItems, getUserItemKey);
     preservedConcurrentChanges = concurrentKeys.size > 0;
 
@@ -79,7 +79,7 @@ export async function syncUserItemsFromRemote(userId: string): Promise<AppDataSy
     rowsToUpsert = toUpsert.filter((item) => !concurrentKeys.has(getUserItemKey(item)));
     if (rowsToUpsert.length > 0) await db.user_items.bulkPut(rowsToUpsert);
     if (!preservedConcurrentChanges) {
-      await SyncMetadata.markAsSynced(TableName.UserItems, newSyncedAt, userId);
+      await SyncMetadata.markAsSynced(TableName.UserItems, newSyncedAt, userId, languageId);
     }
   });
 
@@ -92,18 +92,20 @@ export async function syncUserItemsFromRemote(userId: string): Promise<AppDataSy
   };
 }
 
-function getUserItems(userId: string): Promise<UserItemLocal[]> {
-  return db.user_items.where('user_id').equals(userId).toArray();
+function getUserItems(userId: string, languageId: number): Promise<UserItemLocal[]> {
+  return db.user_items.where('[user_id+language_id]').equals([userId, languageId]).toArray();
 }
 
 async function syncWithRemote(
   userId: string,
+  languageId: number,
   items: UserItemExport[],
   lastSyncedAt: string,
   newSyncedAt: string,
 ): Promise<UserItemLocal[]> {
   const { data, error } = await supabaseInstance.rpc('upsert_fetch_user_items', {
     p_user_id: userId,
+    p_language_id: languageId,
     p_last_synced_at: lastSyncedAt,
     p_sync_until: newSyncedAt,
     p_user_items: items,
@@ -124,14 +126,14 @@ function convertLocalToExport(localItem: UserItemLocal): UserItemExport {
   return {
     user_id: localItem.user_id,
     item_id: localItem.item_id,
-    progress_cz_to_en: localItem.progress_cz_to_en,
+    progress_source_to_target: localItem.progress_source_to_target,
     updated_at: localItem.updated_at,
     started_at: toRemoteDate(localItem.started_at),
-    next_at_cz_to_en: toRemoteDate(localItem.next_at_cz_to_en),
-    mastered_at_cz_to_en: toRemoteDate(localItem.mastered_at_cz_to_en),
-    progress_en_to_cz: localItem.progress_en_to_cz,
-    next_at_en_to_cz: toRemoteDate(localItem.next_at_en_to_cz),
-    mastered_at_en_to_cz: toRemoteDate(localItem.mastered_at_en_to_cz),
+    next_at_source_to_target: toRemoteDate(localItem.next_at_source_to_target),
+    mastered_at_source_to_target: toRemoteDate(localItem.mastered_at_source_to_target),
+    progress_target_to_source: localItem.progress_target_to_source,
+    next_at_target_to_source: toRemoteDate(localItem.next_at_target_to_source),
+    mastered_at_target_to_source: toRemoteDate(localItem.mastered_at_target_to_source),
   };
 }
 
@@ -140,13 +142,13 @@ function convertAPIToLocal(apiItem: UserItemAPI): UserItemLocal {
     ...apiItem,
     is_vocabulary: apiItem.is_vocabulary ? 1 : 0,
     started_at: replaceNullDate(apiItem.started_at),
-    next_at_cz_to_en: replaceNullDate(apiItem.next_at_cz_to_en),
-    mastered_at_cz_to_en: replaceNullDate(apiItem.mastered_at_cz_to_en),
-    next_at_en_to_cz: replaceNullDate(apiItem.next_at_en_to_cz),
-    mastered_at_en_to_cz: replaceNullDate(apiItem.mastered_at_en_to_cz),
-    progress_en_to_cz: apiItem.progress_en_to_cz ?? 0,
-    is_cz_to_en_enabled: apiItem.is_cz_to_en_enabled ?? true,
-    is_en_to_cz_enabled: apiItem.is_en_to_cz_enabled ?? true,
+    next_at_source_to_target: replaceNullDate(apiItem.next_at_source_to_target),
+    mastered_at_source_to_target: replaceNullDate(apiItem.mastered_at_source_to_target),
+    next_at_target_to_source: replaceNullDate(apiItem.next_at_target_to_source),
+    mastered_at_target_to_source: replaceNullDate(apiItem.mastered_at_target_to_source),
+    progress_target_to_source: apiItem.progress_target_to_source ?? 0,
+    is_source_to_target_enabled: apiItem.is_source_to_target_enabled ?? true,
+    is_target_to_source_enabled: apiItem.is_target_to_source_enabled ?? true,
     deleted_at: replaceNullDate(apiItem.deleted_at),
   };
 }

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { Session } from '@supabase/supabase-js';
 import { supabaseInstance } from '@/config/supabase.config';
 import { dataSyncBeforeSessionEnd } from '@/database/sync/data-sync';
+import { useLanguageStore } from '@/features/languages/use-language-store';
 import { reportError, reportInfo } from '@/features/logging/logging-handler';
 import {
   clearAnonymousSessionFallback,
@@ -135,7 +136,7 @@ function showAuthErrorToast(): void {
 async function syncBeforeLogout(userId: string | null, skipSync: boolean): Promise<void> {
   if (!userId || skipSync) return;
   try {
-    await dataSyncBeforeSessionEnd(userId);
+    await dataSyncBeforeSessionEnd(userId, useLanguageStore.getState().activeLanguageId);
   } catch (error) {
     reportError('Pre-logout synchronization failed', error);
   }

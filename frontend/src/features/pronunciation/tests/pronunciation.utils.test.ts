@@ -5,6 +5,7 @@ import { splitPronunciationIntoSounds } from '../pronunciation.utils';
 function sound(id: number, name: string, sort_order: number): GroupType {
   return {
     id,
+    language_id: 1,
     type: 'sound',
     name,
     note: `Poznámka k ${name}`,

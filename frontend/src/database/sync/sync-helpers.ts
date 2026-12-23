@@ -52,8 +52,9 @@ export function splitDeleted<T extends { deleted_at: string | null }>(
 export async function getSyncTimestamps(
   tableName: TableName,
   userId?: string,
+  languageId?: number,
 ): Promise<{ lastSyncedAt: string; newSyncedAt: string }> {
-  const lastSyncedAt = await SyncMetadata.getSyncedAt(tableName, userId);
+  const lastSyncedAt = await SyncMetadata.getSyncedAt(tableName, userId, languageId);
   const newSyncedAt = new Date().toISOString();
   return { lastSyncedAt, newSyncedAt };
 }

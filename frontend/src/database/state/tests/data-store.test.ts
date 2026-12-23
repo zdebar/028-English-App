@@ -149,6 +149,7 @@ describe('central data manager', () => {
         upserted: [{
           user_id: 'u1',
           id: 1,
+          language_id: 1,
           name: 'Lesson 1',
           note: null,
           level_id: 1,
@@ -274,7 +275,7 @@ describe('central data manager', () => {
 
   it('keeps a committed write alive through unmount and publishes it after commit', async () => {
     const original = createUserItem();
-    const updated = { ...original, progress_cz_to_en: 3, updated_at: '2026-02-01T00:00:00.000Z' };
+    const updated = { ...original, progress_source_to_target: 3, updated_at: '2026-02-01T00:00:00.000Z' };
     mocks.rows.user_items.push(original);
     await initializeDataManager('u1');
     const commit = deferred<number>();
@@ -289,7 +290,7 @@ describe('central data manager', () => {
     commit.resolve(1);
     await write;
 
-    expect(getDataManagerState().user_items[0]?.progress_cz_to_en).toBe(3);
+    expect(getDataManagerState().user_items[0]?.progress_source_to_target).toBe(3);
   });
 
   it('does not publish a write whose IndexedDB transaction fails', async () => {
@@ -299,7 +300,7 @@ describe('central data manager', () => {
     const cachedPackage = getDataManagerState().dataPackages.vocabulary;
     mocks.userItemUpdate.mockRejectedValueOnce(new Error('IndexedDB failed'));
 
-    await expect(UserItem.saveInitialTrainingProgress({ ...original, progress_cz_to_en: 4 }))
+    await expect(UserItem.saveInitialTrainingProgress({ ...original, progress_source_to_target: 4 }))
       .rejects.toThrow('IndexedDB failed');
 
     expect(getDataManagerState().user_items).toEqual([original]);
@@ -338,11 +339,11 @@ function deferred<T>() {
 function createUserItem(): UserItemLocal {
   const nullDate = config.database.nullReplacementDate;
   return {
-    user_id: 'u1', item_id: 1, czech: 'ahoj', czech_description: null, english: 'hello', pronunciation: 'hello',
-    audio: null, sort_order: 1, curriculum_sort_path: [1, 1, 1], progress_cz_to_en: 0, progress_en_to_cz: 0,
-    is_cz_to_en_enabled: true, is_en_to_cz_enabled: true, note_id: null, lesson_id: 1,
+    user_id: 'u1', item_id: 1, language_id: 1, czech: 'ahoj', czech_description: null, target_text: 'hello', pronunciation: 'hello',
+    audio: null, sort_order: 1, curriculum_sort_path: [1, 1, 1], progress_source_to_target: 0, progress_target_to_source: 0,
+    is_source_to_target_enabled: true, is_target_to_source_enabled: true, note_id: null, lesson_id: 1,
     updated_at: '2026-01-01T00:00:00.000Z', is_vocabulary: 1, started_at: '2026-01-01T00:00:00.000Z',
-    deleted_at: nullDate, next_at_cz_to_en: nullDate, mastered_at_cz_to_en: nullDate,
-    next_at_en_to_cz: nullDate, mastered_at_en_to_cz: nullDate,
+    deleted_at: nullDate, next_at_source_to_target: nullDate, mastered_at_source_to_target: nullDate,
+    next_at_target_to_source: nullDate, mastered_at_target_to_source: nullDate,
   };
 }

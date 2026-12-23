@@ -9,6 +9,7 @@ import {
   type PronunciationSegment,
 } from '@/features/pronunciation/pronunciation.utils';
 import type { GroupType } from '@/types/table.types';
+import { useLanguageStore } from '@/features/languages/use-language-store';
 import { useEffect, useState } from 'react';
 import PracticeSessionCardControls from './PracticeSessionCardControls';
 import type {
@@ -63,11 +64,14 @@ function PracticeCardFace({
   props: NormalizedPracticeSessionCardProps;
   display: PracticeCardDisplayState;
 }>) {
+  const targetLanguageCode = useLanguageStore((state) =>
+    state.languages.find((language) => language.language_id === state.activeLanguageId)?.language_code ?? 'en',
+  );
   const {
     handleReveal,
     revealed,
     czech,
-    english,
+    targetText,
     pronunciation,
     itemProgressLabel,
     progressLabel,
@@ -105,7 +109,8 @@ function PracticeCardFace({
           czechDescription={props.czechDescription}
           czechHidden={props.czechHidden}
           czechHintVisible={props.czechHintVisible}
-          english={english}
+          targetText={targetText}
+          targetLanguageCode={targetLanguageCode}
           pronunciation={pronunciation}
           isContentLoading={props.isContentLoading ?? false}
         />
@@ -141,7 +146,8 @@ function PracticeMainContent({
   czechDescription,
   czechHidden,
   czechHintVisible,
-  english,
+  targetText,
+  targetLanguageCode,
   pronunciation,
   isContentLoading,
 }: Readonly<{
@@ -149,7 +155,8 @@ function PracticeMainContent({
   czechDescription: string | null | undefined;
   czechHidden: boolean;
   czechHintVisible: boolean;
-  english: string | undefined;
+  targetText: string | undefined;
+  targetLanguageCode: string;
   pronunciation: string | undefined;
   isContentLoading: boolean;
 }>) {
@@ -189,8 +196,8 @@ function PracticeMainContent({
           {czechDescription}
         </p>
       )}
-      <p lang="en" translate="no" className="text-center font-normal">
-        {english}
+      <p lang={targetLanguageCode} translate="no" className="text-center font-normal">
+        {targetText}
       </p>
       <p translate="no" className="text-center font-normal">
         {pronunciation}

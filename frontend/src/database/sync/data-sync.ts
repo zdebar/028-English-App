@@ -6,6 +6,7 @@ import Levels from '@/database/models/levels';
 import Notes from '@/database/models/notes';
 import UserItem from '@/database/models/user-items';
 import UserLesson from '@/database/models/user-lessons';
+import UserLanguage from '@/database/models/user-languages';
 import { supabaseInstance } from '@/config/supabase.config';
 import { reportInfo } from '@/features/logging/logging-handler';
 import { assertNonEmptyString } from '@/utils/assertions.utils';
@@ -21,6 +22,7 @@ export const DATA_SYNC_TABLES = [
   'Notes',
   'UserItems',
   'UserLessons',
+  'UserLanguages',
 ] as const;
 
 export type DataSyncTable = (typeof DATA_SYNC_TABLES)[number];
@@ -36,8 +38,8 @@ export type DataSyncTaskResult = Readonly<{
  * @param userId Non-empty user id used for user-specific tables.
  * @throws Error when userId is empty or any table sync task fails.
  */
-export async function dataSync(userId: string): Promise<void> {
-  const outcomes = await syncDataTables(userId);
+export async function dataSync(userId: string, languageId: number | null = null): Promise<void> {
+  const outcomes = await syncDataTables(userId, getTablesForLanguage(languageId), languageId);
   throwSyncFailures(outcomes, 'Data synchronization error');
 }
 
@@ -45,12 +47,13 @@ export async function dataSync(userId: string): Promise<void> {
 export async function syncDataTables(
   userId: string,
   tables: readonly DataSyncTable[] = DATA_SYNC_TABLES,
+  languageId: number | null = null,
 ): Promise<DataSyncTaskResult[]> {
   assertNonEmptyString(userId, 'userId');
   if (tables.length === 0) return [];
 
   initDbMappings();
-  const syncTasks = getSyncTasks(userId);
+  const syncTasks = getSyncTasks(userId, languageId);
   const selectedTasks = syncTasks.filter((task) => tables.includes(task.table));
   const results = await settleSyncWithAuthRecovery(
     userId,
@@ -73,13 +76,17 @@ export async function syncDataTables(
  * @returns Resolves without syncing when there is no active Supabase session.
  * @throws Error when at least one sync task rejects.
  */
-export async function dataSyncBeforeSessionEnd(userId: string): Promise<void> {
+export async function dataSyncBeforeSessionEnd(userId: string, languageId: number | null = null): Promise<void> {
   const { data: sessionData } = await supabaseInstance.auth.getSession();
   if (!sessionData.session) {
     return;
   }
 
-  const outcomes = await syncDataTables(userId, ['UserItems', 'UserLessons']);
+  const outcomes = await syncDataTables(
+    userId,
+    languageId === null ? ['UserLanguages'] : ['UserItems', 'UserLessons', 'UserLanguages'],
+    languageId,
+  );
   throwSyncFailures(outcomes, 'Session end synchronization failed');
 }
 
@@ -93,16 +100,29 @@ function throwSyncFailures(outcomes: DataSyncTaskResult[], message: string): voi
   throw new AggregateError(failures.map(({ cause }) => cause), `${message} (${tables})`);
 }
 
-function getSyncTasks(userId: string) {
+function getSyncTasks(userId: string, languageId: number | null) {
   return [
-    { table: 'Groups', sync: () => Groups.syncFromRemote() },
-    { table: 'GroupItems', sync: () => GroupItem.syncFromRemote() },
-    { table: 'GroupRelations', sync: () => GroupRelation.syncFromRemote() },
+    { table: 'Groups', sync: () => languageId === null ? emptySyncResult() : Groups.syncFromRemote(languageId) },
+    { table: 'GroupItems', sync: () => languageId === null ? emptySyncResult() : GroupItem.syncFromRemote(languageId) },
+    { table: 'GroupRelations', sync: () => languageId === null ? emptySyncResult() : GroupRelation.syncFromRemote(languageId) },
     { table: 'Levels', sync: () => Levels.syncFromRemote() },
-    { table: 'Notes', sync: () => Notes.syncFromRemote() },
-    { table: 'UserItems', sync: () => UserItem.syncFromRemote(userId) },
-    { table: 'UserLessons', sync: () => UserLesson.syncFromRemote(userId) },
+    { table: 'Notes', sync: () => languageId === null ? emptySyncResult() : Notes.syncFromRemote(languageId) },
+    { table: 'UserItems', sync: () => languageId === null ? emptySyncResult() : UserItem.syncFromRemote(userId, languageId) },
+    { table: 'UserLessons', sync: () => languageId === null ? emptySyncResult() : UserLesson.syncFromRemote(userId, languageId) },
+    { table: 'UserLanguages', sync: () => UserLanguage.syncFromRemote(userId).then((rows) => ({
+      count: rows.length,
+      changes: { user_languages: { upserted: rows } },
+    })) },
   ] satisfies Array<{ table: DataSyncTable; sync: () => Promise<AppDataSyncResult> }>;
+}
+
+function getTablesForLanguage(languageId: number | null): readonly DataSyncTable[] {
+  if (languageId === null) return ['Levels', 'UserLanguages'];
+  return DATA_SYNC_TABLES;
+}
+
+function emptySyncResult(): Promise<AppDataSyncResult> {
+  return Promise.resolve({ count: 0, changes: {} });
 }
 
 function reportCompletedTableSyncs(

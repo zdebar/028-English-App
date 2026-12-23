@@ -39,18 +39,18 @@ describe('vocabulary.utils', () => {
 
   it('filterSortedWords filters by prefix from pre-sorted arrays and respects visibleCount', () => {
     const words = [
-      { czech: 'Banán', english: 'Banana' },
-      { czech: 'auto', english: 'Car' },
-      { czech: 'Ahoj', english: 'Hello' },
+      { czech: 'Banán', target_text: 'Banana' },
+      { czech: 'auto', target_text: 'Car' },
+      { czech: 'Ahoj', target_text: 'Hello' },
     ] as any;
 
     const sortedByCzech = [...words].sort((a, b) => a.czech.localeCompare(b.czech));
     const czechResult = filterSortedWords(sortedByCzech, 'a', 'czech', 10);
     expect(czechResult.map((x: any) => x.czech)).toEqual(['Ahoj', 'auto']);
 
-    const sortedByEnglish = [...words].sort((a, b) => a.english.localeCompare(b.english));
-    const englishResult = filterSortedWords(sortedByEnglish, 'b', 'english', 10);
-    expect(englishResult.map((x: any) => x.english)).toEqual(['Banana']);
+    const sortedByEnglish = [...words].sort((a, b) => a.target_text.localeCompare(b.target_text));
+    const englishResult = filterSortedWords(sortedByEnglish, 'b', 'target_text', 10);
+    expect(englishResult.map((x: any) => x.target_text)).toEqual(['Banana']);
 
     const limitedResult = filterSortedWords(sortedByCzech, 'a', 'czech', 1);
     expect(limitedResult).toHaveLength(1);
@@ -58,22 +58,22 @@ describe('vocabulary.utils', () => {
 
   it('filters an extended English prefix when punctuation sorts before its matches', () => {
     const sortedByEnglish = [
-      { english: 't-shirt' },
-      { english: 'table' },
-      { english: 'talk' },
-      { english: 'tall' },
+      { target_text: 't-shirt' },
+      { target_text: 'table' },
+      { target_text: 'talk' },
+      { target_text: 'tall' },
     ] as any;
 
-    const singleLetterResult = filterSortedWords(sortedByEnglish, 't', 'english', 10);
-    expect(singleLetterResult.map((item: any) => item.english)).toEqual([
+    const singleLetterResult = filterSortedWords(sortedByEnglish, 't', 'target_text', 10);
+    expect(singleLetterResult.map((item: any) => item.target_text)).toEqual([
       't-shirt',
       'table',
       'talk',
       'tall',
     ]);
 
-    const extendedResult = filterSortedWords(sortedByEnglish, ' TA ', 'english', 10);
-    expect(extendedResult.map((item: any) => item.english)).toEqual([
+    const extendedResult = filterSortedWords(sortedByEnglish, ' TA ', 'target_text', 10);
+    expect(extendedResult.map((item: any) => item.target_text)).toEqual([
       'table',
       'talk',
       'tall',
@@ -82,11 +82,11 @@ describe('vocabulary.utils', () => {
 
   it('filterSortedWords handles Czech diacritics in search term', () => {
     const words = [
-      { czech: 'čaj', english: 'tea' },
-      { czech: 'cena', english: 'price' },
-      { czech: 'čepice', english: 'cap' },
-      { czech: 'dům', english: 'house' },
-      { czech: 'dopis', english: 'letter' },
+      { czech: 'čaj', target_text: 'tea' },
+      { czech: 'cena', target_text: 'price' },
+      { czech: 'čepice', target_text: 'cap' },
+      { czech: 'dům', target_text: 'house' },
+      { czech: 'dopis', target_text: 'letter' },
     ] as any;
 
     const sortedByCzech = [...words].sort((a, b) => a.czech.localeCompare(b.czech, 'cs'));

@@ -279,7 +279,7 @@ export function useInitialTrainingDeck(
     progressLabel: `${displayedCompletedCount}/${initialItemCount}`,
     revealed,
     czech: cardState.czech,
-    english: cardState.english,
+    targetText: cardState.targetText,
     pronunciation,
     audioDisabled: cardState.audioDisabled,
     handleReveal: cardState.handleReveal,

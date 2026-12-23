@@ -46,6 +46,14 @@ DROP TRIGGER IF EXISTS trg_set_updated_at__groups ON public.groups;
 CREATE TRIGGER trg_set_updated_at__groups BEFORE UPDATE ON public.groups
 FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_set_updated_at__languages ON public.languages;
+CREATE TRIGGER trg_set_updated_at__languages BEFORE UPDATE ON public.languages
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_set_updated_at__user_languages ON public.user_languages;
+CREATE TRIGGER trg_set_updated_at__user_languages BEFORE UPDATE ON public.user_languages
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
 DROP TRIGGER IF EXISTS trg_set_updated_at__group_items ON public.group_items;
 CREATE TRIGGER trg_set_updated_at__group_items BEFORE UPDATE ON public.group_items
 FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();

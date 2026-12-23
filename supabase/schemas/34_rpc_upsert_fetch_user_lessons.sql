@@ -1,5 +1,6 @@
 CREATE OR REPLACE FUNCTION public.upsert_user_lessons(
-  p_user_lessons JSONB
+  p_user_lessons JSONB,
+  p_language_id INTEGER
 )
 RETURNS VOID
 LANGUAGE plpgsql
@@ -21,6 +22,15 @@ BEGIN
        OR entry.started_at IS NULL
   ) THEN
     RAISE EXCEPTION 'User lesson payload must belong to auth.uid() and include started_at';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM jsonb_to_recordset(p_user_lessons) AS entry(lesson_id INTEGER)
+    JOIN public.lessons lesson ON lesson.id = entry.lesson_id
+    WHERE lesson.language_id <> p_language_id
+  ) THEN
+    RAISE EXCEPTION 'User lesson payload contains a lesson from another language';
   END IF;
 
   INSERT INTO public.user_lessons AS current_lesson (
@@ -56,6 +66,7 @@ $$;
 
 CREATE OR REPLACE FUNCTION public.upsert_fetch_user_lessons(
   p_user_id UUID,
+  p_language_id INTEGER,
   p_last_synced_at TIMESTAMPTZ,
   p_user_lessons JSONB DEFAULT '[]'::JSONB,
   p_sync_until TIMESTAMPTZ DEFAULT NULL
@@ -63,6 +74,7 @@ CREATE OR REPLACE FUNCTION public.upsert_fetch_user_lessons(
 RETURNS TABLE (
   user_id UUID,
   lesson_id INTEGER,
+  language_id INTEGER,
   name TEXT,
   note TEXT,
   level_id INTEGER,
@@ -78,19 +90,19 @@ SET search_path TO public
 AS $$
 BEGIN
   PERFORM public.require_auth_user_id_match(p_user_id);
-  PERFORM public.upsert_user_lessons(p_user_lessons);
+  PERFORM public.upsert_user_lessons(p_user_lessons, p_language_id);
 
   RETURN QUERY
   SELECT *
-  FROM public.fetch_user_lessons(p_user_id, p_last_synced_at, p_sync_until);
+  FROM public.fetch_user_lessons(p_user_id, p_language_id, p_last_synced_at, p_sync_until);
 END;
 $$;
 
-REVOKE EXECUTE ON FUNCTION public.upsert_user_lessons(JSONB) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.upsert_user_lessons(JSONB, INTEGER) FROM PUBLIC, anon;
 REVOKE EXECUTE ON FUNCTION public.upsert_fetch_user_lessons(
-  UUID, TIMESTAMPTZ, JSONB, TIMESTAMPTZ
+  UUID, INTEGER, TIMESTAMPTZ, JSONB, TIMESTAMPTZ
 ) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.upsert_user_lessons(JSONB) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.upsert_user_lessons(JSONB, INTEGER) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.upsert_fetch_user_lessons(
-  UUID, TIMESTAMPTZ, JSONB, TIMESTAMPTZ
+  UUID, INTEGER, TIMESTAMPTZ, JSONB, TIMESTAMPTZ
 ) TO authenticated;

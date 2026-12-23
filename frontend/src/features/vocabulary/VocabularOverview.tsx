@@ -40,7 +40,7 @@ export default function VocabularyOverview({
   useQueryErrorToast(error, 'Failed to fetch vocabulary overview');
 
   // -- HANDLERS  --
-  const handleResetUserItem = useCallback(async (direction: 'cz_to_en' | 'en_to_cz' = 'cz_to_en') => {
+  const handleResetUserItem = useCallback(async (direction: 'source_to_target' | 'target_to_source' = 'source_to_target') => {
     const itemId = selectedWord?.item_id;
     if (typeof itemId !== 'number' || !userId) {
       return;

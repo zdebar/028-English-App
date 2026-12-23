@@ -24,7 +24,7 @@ import { usePracticeCardState } from '../hooks/use-practice-card-state';
 
 const item = {
   czech: 'ahoj',
-  english: 'hello',
+  target_text: 'hello',
   audio: 'hello.opus',
   pronunciation: 'hello-pron',
 } as unknown as UserItemLocal;
@@ -48,12 +48,12 @@ describe('usePracticeCardState', () => {
     const { result } = renderHook(() => useTestCard());
 
     expect(result.current.czech).toBe('ahoj');
-    expect(result.current.english).not.toBe('hello');
+    expect(result.current.targetText).not.toBe('hello');
 
     act(() => result.current.handleReveal());
 
     expect(result.current.revealed).toBe(true);
-    expect(result.current.english).toBe('hello');
+    expect(result.current.targetText).toBe('hello');
     expect(playAudioMock).toHaveBeenCalledOnce();
   });
 
@@ -64,7 +64,7 @@ describe('usePracticeCardState', () => {
     act(() => result.current.resetQuestionState());
 
     expect(result.current.revealed).toBe(false);
-    expect(result.current.english).not.toBe('hello');
+    expect(result.current.targetText).not.toBe('hello');
   });
 
   it('stops audio on completion', () => {
@@ -79,23 +79,23 @@ describe('usePracticeCardState', () => {
   });
 
   it('plays audio before reveal and progressively hints EN then CZ', () => {
-    const enToCzItem = { ...item, item_id: 1, review_direction: 'en_to_cz' } as UserItemLocal;
+    const enToCzItem = { ...item, item_id: 1, review_direction: 'target_to_source' } as UserItemLocal;
     const { result } = renderHook(() => useTestCard(enToCzItem));
 
     expect(result.current.czech).toBe(NBSP);
-    expect(result.current.english).toBe(NBSP);
+    expect(result.current.targetText).toBe(NBSP);
     expect(result.current.pronunciation).toBe(NBSP);
     expect(playAudioMock).toHaveBeenCalledOnce();
 
     act(() => result.current.plusHint());
-    expect(result.current.english).toBe('h');
+    expect(result.current.targetText).toBe('h');
     expect(result.current.czech).toBe(NBSP);
     expect(result.current.pronunciation).toBe(NBSP);
 
     act(() => {
       for (let index = 0; index < 4; index += 1) result.current.plusHint();
     });
-    expect(result.current.english).toBe('hello');
+    expect(result.current.targetText).toBe('hello');
     expect(result.current.czech).toBe(NBSP);
 
     act(() => result.current.plusHint());
@@ -104,46 +104,46 @@ describe('usePracticeCardState', () => {
 
     act(() => result.current.handleReveal());
     expect(result.current.revealed).toBe(true);
-    expect(result.current.english).toBe('hello');
+    expect(result.current.targetText).toBe('hello');
     expect(result.current.pronunciation).toBe('hello-pron');
     expect(result.current.czech).toBe('ahoj');
   });
 
   it('shows English and keeps Czech hints available when audio is missing', () => {
-    const enToCzItem = { ...item, item_id: 2, audio: null, review_direction: 'en_to_cz' } as UserItemLocal;
+    const enToCzItem = { ...item, item_id: 2, audio: null, review_direction: 'target_to_source' } as UserItemLocal;
     const { result } = renderHook(() => useTestCard(enToCzItem));
 
-    expect(result.current.english).toBe('hello');
+    expect(result.current.targetText).toBe('hello');
     expect(result.current.czech).toBe(NBSP);
     expect(playAudioMock).not.toHaveBeenCalled();
 
     act(() => {
       for (let index = 0; index < 6; index += 1) result.current.plusHint();
     });
-    expect(result.current.english).toBe('hello');
+    expect(result.current.targetText).toBe('hello');
     expect(result.current.czech).toBe('a');
     expect(result.current.pronunciation).toBe(NBSP);
 
     act(() => result.current.handleReveal());
     expect(result.current.revealed).toBe(true);
-    expect(result.current.english).toBe('hello');
+    expect(result.current.targetText).toBe('hello');
     expect(result.current.czech).toBe('ahoj');
     expect(result.current.pronunciation).toBe('hello-pron');
   });
 
   it('holds the hidden audio phase until loading confirms that audio is unavailable', () => {
-    const enToCzItem = { ...item, item_id: 3, review_direction: 'en_to_cz' } as UserItemLocal;
+    const enToCzItem = { ...item, item_id: 3, review_direction: 'target_to_source' } as UserItemLocal;
     audioStateMock.loading = true;
     const { result, rerender } = renderHook(() => useTestCard(enToCzItem));
 
-    expect(result.current.english).toBe(NBSP);
+    expect(result.current.targetText).toBe(NBSP);
     expect(result.current.czech).toBe(NBSP);
 
     audioStateMock.loading = false;
     audioStateMock.error = true;
     rerender();
 
-    expect(result.current.english).toBe(NBSP);
+    expect(result.current.targetText).toBe(NBSP);
     expect(result.current.czech).toBe(NBSP);
   });
 });

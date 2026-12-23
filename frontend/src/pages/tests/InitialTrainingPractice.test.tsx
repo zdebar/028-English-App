@@ -16,13 +16,13 @@ const mocks = vi.hoisted(() => ({
     isComplete: false,
     hasProgress: false,
     hasContent: true,
-    currentItem: null as { item_id: number; progress_cz_to_en: number } | null,
+    currentItem: null as { item_id: number; progress_source_to_target: number } | null,
     note: null,
     practiceGrammar: null,
     progressLabel: '0/1',
     revealed: false,
     czech: 'ahoj',
-    english: 'hello',
+    targetText: 'hello',
     pronunciation: '\u00A0',
     audioDisabled: false,
     handleReveal: vi.fn(),
@@ -153,7 +153,7 @@ describe('InitialTrainingPractice', () => {
   });
 
   it('passes current item progress to the practice card', () => {
-    mocks.deck.currentItem = { item_id: 1, progress_cz_to_en: 3 };
+    mocks.deck.currentItem = { item_id: 1, progress_source_to_target: 3 };
 
     render(<InitialTrainingPractice />);
 

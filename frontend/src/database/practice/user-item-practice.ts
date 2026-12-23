@@ -15,14 +15,14 @@ export function getNextAt(progress: number): string {
 }
 
 export function isReviewDirectionEnabled(item: UserItemLocal, direction: ReviewDirection): boolean {
-  if (direction === 'cz_to_en') return item.is_cz_to_en_enabled;
-  return item.is_en_to_cz_enabled;
+  if (direction === 'source_to_target') return item.is_source_to_target_enabled;
+  return item.is_target_to_source_enabled;
 }
 
 export function isInitialTrainingSkipped(
-  item: Pick<UserItemLocal, 'started_at' | 'mastered_at_cz_to_en'>,
+  item: Pick<UserItemLocal, 'started_at' | 'mastered_at_source_to_target'>,
 ): boolean {
-  return item.started_at === NULL_DATE && (item.mastered_at_cz_to_en ?? NULL_DATE) !== NULL_DATE;
+  return item.started_at === NULL_DATE && (item.mastered_at_source_to_target ?? NULL_DATE) !== NULL_DATE;
 }
 
 export function applyPracticeProgress(
@@ -32,7 +32,7 @@ export function applyPracticeProgress(
   options: Readonly<{ initialTraining?: boolean; direction?: ReviewDirection }> = {},
 ): UserItemLocal {
   if (options.initialTraining === true) return applyInitialTrainingProgress(item, outcome, dateTime);
-  return applyReviewProgress(item, outcome, dateTime, options.direction ?? 'cz_to_en');
+  return applyReviewProgress(item, outcome, dateTime, options.direction ?? 'source_to_target');
 }
 
 export function compareCurriculumPaths(left: CurriculumSortPath, right: CurriculumSortPath): number {
@@ -60,9 +60,9 @@ function applyInitialTrainingProgress(
     initializeProgress(changes);
   }
 
-  changes.progress_en_to_cz = changes.progress_cz_to_en;
-  changes.next_at_en_to_cz = changes.next_at_cz_to_en;
-  changes.mastered_at_en_to_cz = changes.mastered_at_cz_to_en;
+  changes.progress_target_to_source = changes.progress_source_to_target;
+  changes.next_at_target_to_source = changes.next_at_source_to_target;
+  changes.mastered_at_target_to_source = changes.mastered_at_source_to_target;
   return { ...item, ...changes };
 }
 
@@ -72,7 +72,7 @@ function applyReviewProgress(
   dateTime: string,
   direction: ReviewDirection,
 ): UserItemLocal {
-  const currentProgress = direction === 'cz_to_en' ? item.progress_cz_to_en : item.progress_en_to_cz;
+  const currentProgress = direction === 'source_to_target' ? item.progress_source_to_target : item.progress_target_to_source;
   const changes: Partial<UserItemLocal> = {
     ...item,
     started_at: getStartedAt(item, dateTime),
@@ -105,44 +105,44 @@ function setProgress(
   dateTime: string,
   direction: ReviewDirection,
 ): void {
-  const currentMasteredAt = direction === 'cz_to_en'
-    ? original.mastered_at_cz_to_en
-    : original.mastered_at_en_to_cz;
+  const currentMasteredAt = direction === 'source_to_target'
+    ? original.mastered_at_source_to_target
+    : original.mastered_at_target_to_source;
   const masteredAt = resolveMasteredAt(progress, currentMasteredAt, dateTime);
 
-  if (direction === 'cz_to_en') {
-    target.progress_cz_to_en = progress;
-    target.next_at_cz_to_en = getNextAtForMastery(getNextAt(progress), masteredAt);
-    target.mastered_at_cz_to_en = masteredAt;
+  if (direction === 'source_to_target') {
+    target.progress_source_to_target = progress;
+    target.next_at_source_to_target = getNextAtForMastery(getNextAt(progress), masteredAt);
+    target.mastered_at_source_to_target = masteredAt;
     return;
   }
-  target.progress_en_to_cz = progress;
-  target.next_at_en_to_cz = getNextAtForMastery(getNextAt(progress), masteredAt);
-  target.mastered_at_en_to_cz = masteredAt;
+  target.progress_target_to_source = progress;
+  target.next_at_target_to_source = getNextAtForMastery(getNextAt(progress), masteredAt);
+  target.mastered_at_target_to_source = masteredAt;
 }
 
 function initializeProgress(target: Partial<UserItemLocal>): void {
   const initialProgress = config.srs.initialTrainingProgress;
-  target.progress_cz_to_en = initialProgress;
-  target.next_at_cz_to_en = getNextAt(initialProgress);
-  target.mastered_at_cz_to_en = NULL_DATE;
+  target.progress_source_to_target = initialProgress;
+  target.next_at_source_to_target = getNextAt(initialProgress);
+  target.mastered_at_source_to_target = NULL_DATE;
 }
 
 function setMastered(
   target: Partial<UserItemLocal>,
   dateTime: string,
   progress = 0,
-  direction: ReviewDirection = 'cz_to_en',
+  direction: ReviewDirection = 'source_to_target',
 ): void {
-  if (direction === 'cz_to_en') {
-    target.progress_cz_to_en = progress;
-    target.next_at_cz_to_en = NULL_DATE;
-    target.mastered_at_cz_to_en = dateTime;
+  if (direction === 'source_to_target') {
+    target.progress_source_to_target = progress;
+    target.next_at_source_to_target = NULL_DATE;
+    target.mastered_at_source_to_target = dateTime;
     return;
   }
-  target.progress_en_to_cz = progress;
-  target.next_at_en_to_cz = NULL_DATE;
-  target.mastered_at_en_to_cz = dateTime;
+  target.progress_target_to_source = progress;
+  target.next_at_target_to_source = NULL_DATE;
+  target.mastered_at_target_to_source = dateTime;
 }
 
 function getNextAtForMastery(nextAt: string, masteredAt: string): string {

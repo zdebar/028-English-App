@@ -53,7 +53,7 @@ describe('simulateUserProgress', () => {
 
   it('updates items atomically', async () => {
     await expect(
-      simulateUserProgress('u1', '2026-07-17T12:00:00.000Z'),
+      simulateUserProgress('u1', 1, '2026-07-17T12:00:00.000Z'),
     ).resolves.toBe(400);
 
     expect(mocks.transaction).toHaveBeenCalledWith(
@@ -63,7 +63,7 @@ describe('simulateUserProgress', () => {
       expect.objectContaining({ name: 'levels' }),
       expect.any(Function),
     );
-    expect(mocks.getItemCandidates).toHaveBeenCalledWith('u1');
+    expect(mocks.getItemCandidates).toHaveBeenCalledWith('u1', 1);
     expect(mocks.simulateItems).toHaveBeenCalledWith(
       [{ item_id: 1, lesson_id: 10 }],
       '2026-07-17T12:00:00.000Z',

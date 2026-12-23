@@ -10,7 +10,9 @@ CREATE TEMP TABLE group_seed_map (
 DO $$
 DECLARE row_data RECORD;
 DECLARE new_group_id INTEGER;
+DECLARE v_language_id INTEGER;
 BEGIN
+  SELECT language_id INTO v_language_id FROM public.languages WHERE language_code = 'en';
   FOR row_data IN
     SELECT 'topics'::TEXT AS source_table, id, 'topic'::TEXT AS type, name, note, sort_order, updated_at, deleted_at FROM seed_legacy.topics
     UNION ALL
@@ -23,15 +25,15 @@ BEGIN
     SELECT 'pronunciation_groups', id, 'pronunciation', name, note, sort_order, updated_at, deleted_at FROM seed_legacy.pronunciation_groups
     ORDER BY 1, 2
   LOOP
-    INSERT INTO public.groups(type, name, note, sort_order, updated_at, deleted_at)
-      VALUES (row_data.type, row_data.name, row_data.note, row_data.sort_order, row_data.updated_at, row_data.deleted_at)
+    INSERT INTO public.groups(language_id, type, name, note, sort_order, updated_at, deleted_at)
+      VALUES (v_language_id, row_data.type, row_data.name, row_data.note, row_data.sort_order, row_data.updated_at, row_data.deleted_at)
       RETURNING id INTO new_group_id;
     INSERT INTO group_seed_map VALUES (row_data.source_table, row_data.id, new_group_id);
   END LOOP;
 END $$;
 
-INSERT INTO public.group_items(group_id, item_id, sort_order, updated_at, deleted_at)
-SELECT map.group_id, item.id,
+INSERT INTO public.group_items(group_id, language_id, item_id, sort_order, updated_at, deleted_at)
+SELECT map.group_id, lesson.language_id, item.id,
   ROW_NUMBER() OVER (PARTITION BY map.group_id ORDER BY level.sort_order, lesson.sort_order, item.sort_order, item.id)::INTEGER,
   item.updated_at, item.deleted_at
 FROM seed_legacy.items item
@@ -42,16 +44,18 @@ JOIN public.lessons lesson ON lesson.id = items.lesson_id
 JOIN public.levels level ON level.id = lesson.level_id
 ON CONFLICT (group_id, item_id) DO NOTHING;
 
-INSERT INTO public.group_items(group_id, item_id, sort_order, updated_at, deleted_at)
-SELECT map.group_id, example.item_id, example.sort_order, example.updated_at, example.deleted_at
+INSERT INTO public.group_items(group_id, language_id, item_id, sort_order, updated_at, deleted_at)
+SELECT map.group_id, group_row.language_id, example.item_id, example.sort_order, example.updated_at, example.deleted_at
 FROM seed_legacy.grammar_chunk_examples example
 JOIN group_seed_map map ON map.source_table = 'grammar_chunks' AND map.source_id = example.grammar_chunk_id
+JOIN public.groups group_row ON group_row.id = map.group_id
 ON CONFLICT (group_id, item_id) DO NOTHING;
 
-INSERT INTO public.group_items(group_id, item_id, sort_order, updated_at, deleted_at)
-SELECT map.group_id, membership.item_id, membership.sort_order, membership.updated_at, membership.deleted_at
+INSERT INTO public.group_items(group_id, language_id, item_id, sort_order, updated_at, deleted_at)
+SELECT map.group_id, group_row.language_id, membership.item_id, membership.sort_order, membership.updated_at, membership.deleted_at
 FROM seed_legacy.pronunciation_group_items membership
 JOIN group_seed_map map ON map.source_table = 'pronunciation_groups' AND map.source_id = membership.pronunciation_group_id
+JOIN public.groups group_row ON group_row.id = map.group_id
 ON CONFLICT (group_id, item_id) DO NOTHING;
 
 WITH RECURSIVE ipa_items AS (
@@ -97,27 +101,31 @@ WITH RECURSIVE ipa_items AS (
   JOIN public.lessons lesson ON lesson.id = item.lesson_id
   JOIN public.levels level ON level.id = lesson.level_id
 )
-INSERT INTO public.group_items(group_id, item_id, sort_order, updated_at, deleted_at)
-SELECT group_id, item_id, sort_order, updated_at, deleted_at
-FROM ranked_sound_examples
+INSERT INTO public.group_items(group_id, language_id, item_id, sort_order, updated_at, deleted_at)
+SELECT ranked.group_id, group_row.language_id, ranked.item_id, ranked.sort_order, ranked.updated_at, ranked.deleted_at
+FROM ranked_sound_examples ranked
+JOIN public.groups group_row ON group_row.id = ranked.group_id
 ON CONFLICT (group_id, item_id) DO NOTHING;
 
-INSERT INTO public.group_relations(parent_group_id, child_group_id, relation_type, sort_order, updated_at, deleted_at)
-SELECT parent.group_id, child.group_id, 'hierarchy', child_row.sort_order, child_row.updated_at, child_row.deleted_at
+INSERT INTO public.group_relations(parent_group_id, child_group_id, language_id, relation_type, sort_order, updated_at, deleted_at)
+SELECT parent.group_id, child.group_id, parent_group.language_id, 'hierarchy', child_row.sort_order, child_row.updated_at, child_row.deleted_at
 FROM seed_legacy.grammar_groups child_row
 JOIN group_seed_map parent ON parent.source_table = 'grammar_topics' AND parent.source_id = child_row.grammar_topic_id
-JOIN group_seed_map child ON child.source_table = 'grammar_groups' AND child.source_id = child_row.id;
+JOIN group_seed_map child ON child.source_table = 'grammar_groups' AND child.source_id = child_row.id
+JOIN public.groups parent_group ON parent_group.id = parent.group_id;
 
-INSERT INTO public.group_relations(parent_group_id, child_group_id, relation_type, sort_order, updated_at, deleted_at)
-SELECT parent.group_id, child.group_id, 'detail', child_row.sort_order, child_row.updated_at, child_row.deleted_at
+INSERT INTO public.group_relations(parent_group_id, child_group_id, language_id, relation_type, sort_order, updated_at, deleted_at)
+SELECT parent.group_id, child.group_id, parent_group.language_id, 'detail', child_row.sort_order, child_row.updated_at, child_row.deleted_at
 FROM seed_legacy.grammar_chunks child_row
 JOIN group_seed_map parent ON parent.source_table = 'grammar_groups' AND parent.source_id = child_row.grammar_group_id
-JOIN group_seed_map child ON child.source_table = 'grammar_chunks' AND child.source_id = child_row.id;
+JOIN group_seed_map child ON child.source_table = 'grammar_chunks' AND child.source_id = child_row.id
+JOIN public.groups parent_group ON parent_group.id = parent.group_id;
 
-INSERT INTO public.group_relations(parent_group_id, child_group_id, relation_type, sort_order)
-SELECT parent.group_id, sound.id, 'contrast', sound.sort_order
+INSERT INTO public.group_relations(parent_group_id, child_group_id, language_id, relation_type, sort_order)
+SELECT parent.group_id, sound.id, parent_group.language_id, 'contrast', sound.sort_order
 FROM seed_legacy.pronunciation_groups legacy
 JOIN group_seed_map parent ON parent.source_table = 'pronunciation_groups' AND parent.source_id = legacy.id
+JOIN public.groups parent_group ON parent_group.id = parent.group_id
 JOIN public.groups sound ON sound.type = 'sound' AND sound.deleted_at IS NULL
   AND sound.name <> '' AND POSITION(sound.name IN legacy.name) > 0
 ON CONFLICT (parent_group_id, child_group_id) DO NOTHING;

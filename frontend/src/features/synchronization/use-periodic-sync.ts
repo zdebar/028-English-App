@@ -6,11 +6,15 @@ import { useSyncStore } from './use-sync-store';
 import { syncManager } from './sync-manager';
 
 /** Connects the app lifecycle to the shared SyncManager instance. */
-export function usePeriodicSync(userId: string | null): { loading: boolean } {
+export function usePeriodicSync(
+  userId: string | null,
+  languageId: number | null = null,
+  languageCode: string | null = null,
+): { loading: boolean } {
   const isSynchronizing = useSyncStore((state) => state.isSynchronizing);
 
   useEffect(() => {
-    syncManager.start(userId);
+    syncManager.start(userId, languageId, languageCode);
     if (!userId) return () => syncManager.stop(null);
 
     const activeUserId = userId;
@@ -22,20 +26,20 @@ export function usePeriodicSync(userId: string | null): { loading: boolean } {
       const idlePromise = syncManager.waitForIdle();
       if (idlePromise) {
         void idlePromise
-          .then(() => runSessionEndSync(activeUserId))
+          .then(() => runSessionEndSync(activeUserId, languageId))
           .catch((error: unknown) => reportError('Session end synchronization failed', error));
         return;
       }
-      void runSessionEndSync(activeUserId)
+      void runSessionEndSync(activeUserId, languageId)
         .catch((error: unknown) => reportError('Session end synchronization failed', error));
     };
-  }, [userId]);
+  }, [languageCode, languageId, userId]);
 
   return { loading: isSynchronizing };
 }
 
-function runSessionEndSync(activeUserId: string): Promise<void> {
+function runSessionEndSync(activeUserId: string, languageId: number | null): Promise<void> {
   const latestUserId = useAuthStore.getState().userId;
   if (latestUserId !== null && latestUserId !== activeUserId) return Promise.resolve();
-  return dataSyncBeforeSessionEnd(activeUserId);
+  return dataSyncBeforeSessionEnd(activeUserId, languageId);
 }

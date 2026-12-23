@@ -56,6 +56,7 @@ enabled = true
 schema_paths = [
   "./schemas/00_tables.sql",
   "./schemas/10_updated_at_triggers.sql",
+  "./schemas/11_language_constraints.sql",
   "./schemas/20_auth_helpers.sql",
   "./schemas/21_json_key_helpers.sql",
   "./schemas/30_rpc_fetch_user_items.sql",
@@ -63,6 +64,7 @@ schema_paths = [
   "./schemas/32_rpc_upsert_fetch_user_items.sql",
   "./schemas/33_rpc_fetch_user_lessons.sql",
   "./schemas/34_rpc_upsert_fetch_user_lessons.sql",
+  "./schemas/35_rpc_user_languages.sql",
   "./schemas/40_user_lifecycle_functions.sql",
   "./schemas/41_anonymous_cleanup_function.sql",
   "./schemas/42_cron_jobs.sql",

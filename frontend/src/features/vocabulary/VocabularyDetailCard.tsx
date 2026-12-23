@@ -19,7 +19,10 @@ import { useNoteViewer } from '@/features/notes/use-note-viewer';
 import { useToastStore } from '@/features/toast/use-toast-store';
 import { formatProgress } from '@/utils/progress.utils';
 import DirectionResetButton from '@/features/practice/DirectionResetButton';
-import { getEnabledReviewDirections } from '@/features/practice/review-directions.utils';
+import {
+  getEnabledReviewDirections,
+  getReviewDirectionCodeLabel,
+} from '@/features/practice/review-directions.utils';
 import type { ReviewDirection } from '@/types/practice.types';
 import SecondaryControlButton from '@/components/UI/buttons/SecondaryControlButton';
 import PronunciationIcon from '@/components/UI/icons/PronunciationIcon';
@@ -34,6 +37,7 @@ import type { GroupType } from '@/types/table.types';
 import type { NoteType } from '@/types/generic.types';
 import { useState } from 'react';
 import type { AudioCacheSnapshot } from '@/features/audio/use-audio-loader';
+import { useLanguageStore } from '@/features/languages/use-language-store';
 
 const NOT_AVAILABLE = TEXTS.notAvailable;
 
@@ -75,9 +79,14 @@ export default function VocabularyDetailCard({
   onClose,
   onReset,
 }: VocabularyDetailCardProps) {
+  const targetLanguage = useLanguageStore((state) =>
+    state.languages.find((language) => language.language_id === state.activeLanguageId),
+  );
+  const targetLanguageName = targetLanguage?.name ?? TEXTS.vocabularyTargetLanguageOption;
+  const targetLanguageCode = targetLanguage?.language_code ?? 'en';
   const cardValues = getVocabularyCardValues(selectedWord);
-  const baseProperties = getBaseProperties(selectedWord);
-  const directionSections = getDirectionSections(selectedWord);
+  const baseProperties = getBaseProperties(selectedWord, targetLanguageName);
+  const directionSections = getDirectionSections(selectedWord, targetLanguageCode);
   const [pronunciationIndex, setPronunciationIndex] = useState<number | null>(null);
   const pronunciationSegments = splitPronunciationIntoSegments(
     cardValues.pronunciation,
@@ -135,54 +144,58 @@ export default function VocabularyDetailCard({
 }
 
 // -- Vocabulary fields and review-direction helpers --
-function getBaseProperties(selectedWord: UserItemLocal | null): readonly VocabularyProperty[] {
+function getBaseProperties(
+  selectedWord: UserItemLocal | null,
+  targetLanguageName: string,
+): readonly VocabularyProperty[] {
   return [
     { label: lowercaseInitial(TEXTS.czech), value: selectedWord?.czech },
     {
       label: lowercaseInitial(TEXTS.czechDescription),
       value: selectedWord?.czech_description ?? '',
     },
-    { label: lowercaseInitial(TEXTS.english), value: selectedWord?.english },
+    { label: lowercaseInitial(targetLanguageName), value: selectedWord?.target_text },
     { label: lowercaseInitial(TEXTS.pronunciation), value: selectedWord?.pronunciation },
   ];
 }
 
 function getDirectionSections(
   selectedWord: UserItemLocal | null,
+  targetLanguageCode: string,
 ): readonly VocabularyDirectionSection[] {
   const enabledDirections = new Set(getEnabledReviewDirections(selectedWord ? [selectedWord] : []));
   return (
     [
       {
-        title: lowercaseInitial(TEXTS.directionCzToEn),
-        direction: 'cz_to_en',
+        title: getReviewDirectionCodeLabel('source_to_target', targetLanguageCode),
+        direction: 'source_to_target',
         properties: [
           {
             label: lowercaseInitial(TEXTS.progress),
-            value: formatProgress(selectedWord?.progress_cz_to_en),
+            value: formatProgress(selectedWord?.progress_source_to_target),
           },
           {
             label: lowercaseInitial(TEXTS.practiceSchedule),
             value: formatPracticeSchedule(
-              selectedWord?.next_at_cz_to_en,
-              selectedWord?.mastered_at_cz_to_en,
+              selectedWord?.next_at_source_to_target,
+              selectedWord?.mastered_at_source_to_target,
             ),
           },
         ],
       },
       {
-        title: lowercaseInitial(TEXTS.directionEnToCz),
-        direction: 'en_to_cz',
+        title: getReviewDirectionCodeLabel('target_to_source', targetLanguageCode),
+        direction: 'target_to_source',
         properties: [
           {
             label: lowercaseInitial(TEXTS.progress),
-            value: formatProgress(selectedWord?.progress_en_to_cz),
+            value: formatProgress(selectedWord?.progress_target_to_source),
           },
           {
             label: lowercaseInitial(TEXTS.practiceSchedule),
             value: formatPracticeSchedule(
-              selectedWord?.next_at_en_to_cz,
-              selectedWord?.mastered_at_en_to_cz,
+              selectedWord?.next_at_target_to_source,
+              selectedWord?.mastered_at_target_to_source,
             ),
           },
         ],
@@ -425,6 +438,6 @@ function getVocabularyCardValues(selectedWord: UserItemLocal | null | undefined)
     pronunciation: selectedWord?.pronunciation ?? '',
     audio: selectedWord?.audio ?? null,
     noteId: selectedWord?.note_id,
-    title: selectedWord?.english ?? '',
+    title: selectedWord?.target_text ?? '',
   };
 }

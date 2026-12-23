@@ -6,6 +6,7 @@ import SyncEntityModel from './sync-entity-model';
 /** IndexedDB model and queries for curriculum groups. */
 export default class Groups extends SyncEntityModel implements GroupRow {
   id!: number;
+  language_id!: number;
   type!: GroupTypeName;
   sound_class!: GroupRow['sound_class'];
   sound_category!: GroupRow['sound_category'];
@@ -19,5 +20,5 @@ export default class Groups extends SyncEntityModel implements GroupRow {
   static override readonly syncTableName = 'groups';
   static override readonly syncEntityName = 'groups';
   static override readonly syncSelect =
-    'id, type, name, note, sort_order, sound_class, sound_category, updated_at, deleted_at';
+    'id, language_id, type, name, note, sort_order, sound_class, sound_category, updated_at, deleted_at';
 }

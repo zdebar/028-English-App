@@ -16,6 +16,31 @@ CREATE TABLE IF NOT EXISTS users (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS languages (
+  language_id SERIAL PRIMARY KEY,
+  language_code TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  sort_order INTEGER NOT NULL CHECK (sort_order >= 1),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  deleted_at TIMESTAMPTZ,
+  CONSTRAINT languages_sort_order_key UNIQUE (sort_order) DEFERRABLE INITIALLY DEFERRED
+);
+
+CREATE TABLE IF NOT EXISTS user_languages (
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  language_id INTEGER NOT NULL REFERENCES languages(language_id) ON DELETE RESTRICT,
+  started_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, language_id)
+);
+
+INSERT INTO public.languages (language_code, name, sort_order)
+VALUES ('en', 'Angličtina', 1)
+ON CONFLICT (language_code) DO NOTHING;
+
+CREATE INDEX IF NOT EXISTS idx_user_languages_user_updated_at
+  ON user_languages (user_id, updated_at);
+
 CREATE TABLE IF NOT EXISTS levels (
   id SERIAL PRIMARY KEY,
   name TEXT NOT NULL UNIQUE,
@@ -29,6 +54,7 @@ CREATE TABLE IF NOT EXISTS levels (
 
 CREATE TABLE IF NOT EXISTS groups (
   id SERIAL PRIMARY KEY,
+  language_id INTEGER NOT NULL REFERENCES languages(language_id) ON DELETE RESTRICT,
   type TEXT NOT NULL CHECK (type IN ('topic', 'grammar', 'sound', 'pronunciation')),
   name TEXT NOT NULL,
   note TEXT,
@@ -55,15 +81,17 @@ CREATE TABLE IF NOT EXISTS groups (
 
 CREATE TABLE IF NOT EXISTS lessons (
   id SERIAL PRIMARY KEY,
-  name TEXT NOT NULL UNIQUE,
+  language_id INTEGER NOT NULL REFERENCES languages(language_id) ON DELETE RESTRICT,
+  name TEXT NOT NULL,
   note TEXT,
   level_id INTEGER NOT NULL REFERENCES levels(id) ON DELETE RESTRICT,
   group_id INTEGER REFERENCES groups(id) ON DELETE SET NULL,
   sort_order INTEGER NOT NULL CHECK (sort_order >= 1),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   deleted_at TIMESTAMPTZ,
+  CONSTRAINT lessons_language_name_key UNIQUE (language_id, name),
   CONSTRAINT lessons_level_sort_order_key
-    UNIQUE (level_id, sort_order) DEFERRABLE INITIALLY DEFERRED
+    UNIQUE (language_id, level_id, sort_order) DEFERRABLE INITIALLY DEFERRED
 );
 
 CREATE TABLE IF NOT EXISTS user_lessons (
@@ -80,22 +108,24 @@ CREATE INDEX IF NOT EXISTS idx_user_lessons_user_updated_at
 
 CREATE TABLE IF NOT EXISTS notes (
   id SERIAL PRIMARY KEY,
-  name TEXT NOT NULL UNIQUE,
+  language_id INTEGER NOT NULL REFERENCES languages(language_id) ON DELETE RESTRICT,
+  name TEXT NOT NULL,
   note TEXT NOT NULL,
   sort_order INTEGER CHECK (sort_order >= 1),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   deleted_at TIMESTAMPTZ,
-  CONSTRAINT notes_sort_order_key
-    UNIQUE (sort_order) DEFERRABLE INITIALLY DEFERRED
+  CONSTRAINT notes_language_name_key UNIQUE (language_id, name),
+  CONSTRAINT notes_language_sort_order_key
+    UNIQUE (language_id, sort_order) DEFERRABLE INITIALLY DEFERRED
 );
 
 CREATE TABLE IF NOT EXISTS items (
   id SERIAL PRIMARY KEY,
   czech TEXT NOT NULL,
   czech_description TEXT DEFAULT NULL,
-  is_cz_to_en_enabled BOOLEAN NOT NULL DEFAULT TRUE,
-  is_en_to_cz_enabled BOOLEAN NOT NULL DEFAULT TRUE,
-  english TEXT NOT NULL,
+  is_source_to_target_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  is_target_to_source_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  target_text TEXT NOT NULL,
   pronunciation TEXT,
   audio TEXT,
   note_id INTEGER REFERENCES notes(id) ON DELETE SET NULL,
@@ -110,6 +140,7 @@ CREATE TABLE IF NOT EXISTS items (
 
 CREATE TABLE IF NOT EXISTS group_items (
   id SERIAL PRIMARY KEY,
+  language_id INTEGER NOT NULL REFERENCES languages(language_id) ON DELETE RESTRICT,
   group_id INTEGER NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
   item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
   sort_order INTEGER NOT NULL CHECK (sort_order >= 1),
@@ -121,6 +152,7 @@ CREATE TABLE IF NOT EXISTS group_items (
 
 CREATE TABLE IF NOT EXISTS group_relations (
   id SERIAL PRIMARY KEY,
+  language_id INTEGER NOT NULL REFERENCES languages(language_id) ON DELETE RESTRICT,
   parent_group_id INTEGER NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
   child_group_id INTEGER NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
   relation_type TEXT NOT NULL CHECK (relation_type IN ('hierarchy', 'detail', 'contrast')),
@@ -135,14 +167,14 @@ CREATE TABLE IF NOT EXISTS group_relations (
 CREATE TABLE IF NOT EXISTS user_items (
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
-  progress_cz_to_en INTEGER NOT NULL DEFAULT 0 CHECK (progress_cz_to_en >= 0),
-  progress_en_to_cz INTEGER NOT NULL DEFAULT 0 CHECK (progress_en_to_cz >= 0),
+  progress_source_to_target INTEGER NOT NULL DEFAULT 0 CHECK (progress_source_to_target >= 0),
+  progress_target_to_source INTEGER NOT NULL DEFAULT 0 CHECK (progress_target_to_source >= 0),
   started_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  next_at_cz_to_en TIMESTAMPTZ,
-  next_at_en_to_cz TIMESTAMPTZ,
-  mastered_at_cz_to_en TIMESTAMPTZ,
-  mastered_at_en_to_cz TIMESTAMPTZ,
+  next_at_source_to_target TIMESTAMPTZ,
+  next_at_target_to_source TIMESTAMPTZ,
+  mastered_at_source_to_target TIMESTAMPTZ,
+  mastered_at_target_to_source TIMESTAMPTZ,
   PRIMARY KEY (user_id, item_id)
 );
 
@@ -174,34 +206,39 @@ EXECUTE FUNCTION public.handle_new_auth_user();
 -- CREATE optimalization indexes
 CREATE INDEX IF NOT EXISTS idx_items_updated_at ON public.items (updated_at);
 CREATE INDEX IF NOT EXISTS idx_items_lesson_id ON public.items (lesson_id);
+CREATE INDEX IF NOT EXISTS idx_lessons_language_id ON public.lessons (language_id);
 CREATE INDEX IF NOT EXISTS idx_lessons_level_id ON public.lessons (level_id);
 CREATE INDEX IF NOT EXISTS idx_items_note_id ON public.items (note_id);
 CREATE INDEX IF NOT EXISTS idx_groups_type_sort_order ON public.groups (type, sort_order);
+CREATE INDEX IF NOT EXISTS idx_groups_language_type_sort_order ON public.groups (language_id, type, sort_order);
+CREATE INDEX IF NOT EXISTS idx_notes_language_id ON public.notes (language_id);
 CREATE INDEX IF NOT EXISTS idx_group_items_item_id ON public.group_items (item_id);
+CREATE INDEX IF NOT EXISTS idx_group_items_language_id ON public.group_items (language_id);
 CREATE INDEX IF NOT EXISTS idx_group_items_updated_at ON public.group_items (updated_at);
 CREATE INDEX IF NOT EXISTS idx_group_items_group_sort_order ON public.group_items (group_id, sort_order);
 CREATE INDEX IF NOT EXISTS idx_group_relations_child_id ON public.group_relations (child_group_id);
+CREATE INDEX IF NOT EXISTS idx_group_relations_language_id ON public.group_relations (language_id);
 
 CREATE INDEX IF NOT EXISTS idx_user_items_user_updated_item
   ON public.user_items (user_id, updated_at, item_id)
   INCLUDE (
-    progress_cz_to_en,
-    progress_en_to_cz,
+    progress_source_to_target,
+    progress_target_to_source,
     started_at,
-    next_at_cz_to_en,
-    mastered_at_cz_to_en,
-    next_at_en_to_cz,
-    mastered_at_en_to_cz
+    next_at_source_to_target,
+    mastered_at_source_to_target,
+    next_at_target_to_source,
+    mastered_at_target_to_source
   );
 CREATE INDEX IF NOT EXISTS idx_user_items_item_user
   ON public.user_items (item_id, user_id)
   INCLUDE (
-    progress_cz_to_en,
-    progress_en_to_cz,
+    progress_source_to_target,
+    progress_target_to_source,
     started_at,
     updated_at,
-    next_at_cz_to_en,
-    mastered_at_cz_to_en,
-    next_at_en_to_cz,
-    mastered_at_en_to_cz
+    next_at_source_to_target,
+    mastered_at_source_to_target,
+    next_at_target_to_source,
+    mastered_at_target_to_source
   );

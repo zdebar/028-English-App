@@ -72,26 +72,27 @@ import GrammarDetailCard from '@/features/grammar/GrammarDetailCard';
 const exampleItem: UserItemLocal = {
   user_id: 'user-1',
   item_id: 41,
+  language_id: 1,
   czech_description: null,
   czech: 'já jsem',
-  english: 'I am',
+  target_text: 'I am',
   pronunciation: 'aɪ æm',
   audio: 'i-am.opus',
   sort_order: 1,
-  progress_cz_to_en: 0,
-  progress_en_to_cz: 0,
-  is_cz_to_en_enabled: true,
-  is_en_to_cz_enabled: true,
+  progress_source_to_target: 0,
+  progress_target_to_source: 0,
+  is_source_to_target_enabled: true,
+  is_target_to_source_enabled: true,
   note_id: null,
   lesson_id: 1,
   updated_at: '2026-08-02T00:00:00.000Z',
   is_vocabulary: 0,
   started_at: '2026-08-02T00:00:00.000Z',
   deleted_at: '',
-  next_at_cz_to_en: '',
-  mastered_at_cz_to_en: '',
-  next_at_en_to_cz: '',
-  mastered_at_en_to_cz: '',
+  next_at_source_to_target: '',
+  mastered_at_source_to_target: '',
+  next_at_target_to_source: '',
+  mastered_at_target_to_source: '',
   curriculum_sort_path: [1, 1, 1],
 };
 
@@ -122,7 +123,7 @@ describe('GrammarDetailCard', () => {
 
   it('renders the page heading and one body reset button per enabled direction', () => {
     const onReset = vi.fn().mockResolvedValue(undefined);
-    const grammarItem = { ...exampleItem, is_en_to_cz_enabled: false };
+    const grammarItem = { ...exampleItem, is_target_to_source_enabled: false };
     render(
       <GrammarDetailCard
         grammar={{
@@ -146,7 +147,7 @@ describe('GrammarDetailCard', () => {
     expect(screen.queryByTestId('help')).toBeNull();
 
     fireEvent.click(resetCzToEn);
-    expect(onReset).toHaveBeenCalledWith(1, 'cz_to_en');
+    expect(onReset).toHaveBeenCalledWith(1, 'source_to_target');
   });
 
   it('loads and plays examples of a chunk detail', async () => {

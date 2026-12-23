@@ -1,9 +1,13 @@
 import type { UserItemLocal } from '@/types/user-item.types';
 import type { ReviewDirection } from '@/types/practice.types';
-import { getEnabledReviewDirections } from './review-directions.utils';
+import {
+  getEnabledReviewDirections,
+  getReviewDirectionCodeLabel,
+} from './review-directions.utils';
 import DirectionResetButton from './DirectionResetButton';
 import { TEXTS } from '@/locales/cs';
 import type { JSX } from 'react';
+import { useLanguageStore } from '@/features/languages/use-language-store';
 
 type DirectionResetButtonsProps = Readonly<{
   items: readonly UserItemLocal[];
@@ -19,6 +23,9 @@ export default function DirectionResetButtons({
   modalTitle,
   className = '',
 }: DirectionResetButtonsProps): JSX.Element | null {
+  const targetLanguageCode = useLanguageStore((state) =>
+    state.languages.find((language) => language.language_id === state.activeLanguageId)?.language_code ?? 'en',
+  );
   if (!onReset) return null;
 
   const directions = getEnabledReviewDirections(items);
@@ -30,7 +37,7 @@ export default function DirectionResetButtons({
         <DirectionResetButton
           key={direction}
           direction={direction}
-          label={getDirectionResetLabel(direction)}
+          label={`${TEXTS.restartProgress}: ${getReviewDirectionCodeLabel(direction, targetLanguageCode)}`}
           modalTitle={modalTitle}
           modalText={TEXTS.restartDirectionProgressDescription}
           onReset={onReset}
@@ -38,8 +45,4 @@ export default function DirectionResetButtons({
       ))}
     </div>
   );
-}
-
-function getDirectionResetLabel(direction: ReviewDirection): string {
-  return direction === 'cz_to_en' ? TEXTS.restartProgressCzToEn : TEXTS.restartProgressEnToCz;
 }

@@ -152,13 +152,13 @@ describe('VocabularyDetailCard', () => {
 
     expect(onClose).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull());
-    expect(onReset).toHaveBeenCalledWith('cz_to_en');
+    expect(onReset).toHaveBeenCalledWith('source_to_target');
   });
 
   it('keeps the English title while omitting the header reset action and makes direction buttons full width', () => {
     render(
       <VocabularyDetailCard
-        selectedWord={{ item_id: 1, czech: 'ahoj', english: 'hello' } as any}
+        selectedWord={{ item_id: 1, czech: 'ahoj', target_text: 'hello' } as any}
         onClose={vi.fn()}
         onReset={vi.fn()}
       />,
@@ -177,7 +177,7 @@ describe('VocabularyDetailCard', () => {
     render(
       <VocabularyDetailCard
         selectedWord={
-          { item_id: 1, czech: 'ahoj', english: 'hello', czech_description: longDescription } as any
+          { item_id: 1, czech: 'ahoj', target_text: 'hello', czech_description: longDescription } as any
         }
         onClose={vi.fn()}
         onReset={vi.fn()}
@@ -192,7 +192,7 @@ describe('VocabularyDetailCard', () => {
   it('formats item progress with the configured SRS length', () => {
     render(
       <VocabularyDetailCard
-        selectedWord={{ item_id: 1, czech: 'ahoj', progress_cz_to_en: 2 } as any}
+        selectedWord={{ item_id: 1, czech: 'ahoj', progress_source_to_target: 2 } as any}
         onClose={vi.fn()}
         onReset={vi.fn()}
       />,

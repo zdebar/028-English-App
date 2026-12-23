@@ -2,6 +2,7 @@ import type {
   LevelType,
   NoteType,
   UserLessonType,
+  UserLanguageType,
 } from '@/types/generic.types';
 import type { GroupItemType, GroupRelationType, GroupType } from '@/types/table.types';
 import type { PracticeDeckEntry, PracticeDeckItem, ResolvedPracticeEntry, UserItemLocal } from '@/types/user-item.types';
@@ -95,6 +96,7 @@ export type CachedDataPackage = Readonly<{
 }>;
 
 export type AppDataSnapshot = Readonly<{
+  user_languages: readonly UserLanguageType[];
   levels: readonly LevelType[];
   notes: readonly NoteType[];
   groups: readonly GroupType[];
@@ -110,6 +112,7 @@ export type TableChanges<Row, Key> = Readonly<{
 }>;
 
 export type AppDataChanges = Readonly<{
+  user_languages?: TableChanges<UserLanguageType, number>;
   levels?: TableChanges<LevelType, number>;
   notes?: TableChanges<NoteType, number>;
   groups?: TableChanges<GroupType, number>;
@@ -128,6 +131,7 @@ export type DataManagerStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export type DataManagerState = AppDataSnapshot & Readonly<{
   userId: string | null;
+  languageId: number | null;
   status: DataManagerStatus;
   error: Error | null;
   nowIso: string;
@@ -173,6 +177,7 @@ export type ReviewDeckData = Readonly<{
 }>;
 
 export const EMPTY_APP_DATA: AppDataSnapshot = {
+  user_languages: [],
   levels: [],
   notes: [],
   groups: [],

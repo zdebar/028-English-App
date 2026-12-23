@@ -116,7 +116,7 @@ function compareEntries(left: PracticeDeckEntry, right: PracticeDeckEntry): numb
 function uniqueEntries(entries: readonly PracticeDeckEntry[]): PracticeDeckEntry[] {
   const entriesById = new Map<string, PracticeDeckEntry>();
   for (const entry of entries) {
-    entriesById.set(`${entry.item.item_id}:${entry.item.review_direction ?? 'cz_to_en'}`, entry);
+    entriesById.set(`${entry.item.item_id}:${entry.item.review_direction ?? 'source_to_target'}`, entry);
   }
   return [...entriesById.values()];
 }

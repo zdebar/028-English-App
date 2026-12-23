@@ -7,7 +7,7 @@ import { useCurrentUserDataPackage } from '@/database/state/use-current-user-dat
 
 const INITIAL_VISIBLE_COUNT = config.vocabulary.itemsPerBatch;
 const SEARCH_KEY = 'vocabulary_search_term';
-const DISPLAY_FIELD_KEY = 'vocabulary_display_field';
+const DISPLAY_FIELD_KEY = 'vocabulary_display_field_v2';
 
 /**
  * Custom hook to manage vocabulary state and actions.
@@ -27,7 +27,7 @@ export function useVocabulary(userId: string | null) {
   const [searchTerm, setSearchTerm] = useLocalStorageSync<string>(`${SEARCH_KEY}_${userId}`, '');
   const [displayField, setDisplayField] = useLocalStorageSync<DisplayField>(
     `${DISPLAY_FIELD_KEY}_${userId}`,
-    'english',
+    'target_text',
   );
   const [selectedWordId, setSelectedWordId] = useState<number | null>(null);
   const selectedWord = useMemo(
@@ -42,9 +42,9 @@ export function useVocabulary(userId: string | null) {
     if (selectedWordId !== null && selectedWord === null) setSelectedWordId(null);
   }, [selectedWord, selectedWordId]);
 
-  const sortedByEnglish = useMemo(() => {
+  const sortedByTargetLanguage = useMemo(() => {
     const result = [...words];
-    result.sort((a, b) => a.english.toLowerCase().localeCompare(b.english.toLowerCase()));
+    result.sort((a, b) => a.target_text.toLowerCase().localeCompare(b.target_text.toLowerCase()));
     return result;
   }, [words]);
 
@@ -58,7 +58,7 @@ export function useVocabulary(userId: string | null) {
     [words],
   );
 
-  const sortedWords = displayField === 'czech' ? sortedByCzech : sortedByEnglish;
+  const sortedWords = displayField === 'czech' ? sortedByCzech : sortedByTargetLanguage;
   const filteredWords = useMemo(
     () => filterSortedWords(sortedWords, searchTerm, displayField, visibleCount + 1),
     [sortedWords, searchTerm, displayField, visibleCount],

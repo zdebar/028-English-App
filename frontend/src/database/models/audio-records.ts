@@ -98,8 +98,11 @@ export default class AudioRecord extends Entity<AppDB> implements AudioRecordLoc
    * is not newer than local audio metadata.
    * @throws SupabaseError when bucket metadata cannot be listed.
    */
-  static async syncFromRemote(archiveNames?: readonly string[]): Promise<AudioArchiveSyncSummary> {
-    const bucketMetadata = await fetchZipArchiveMetadata(config.audio.archiveBucketName);
+  static async syncFromRemote(
+    archiveNames?: readonly string[],
+    languageCode?: string,
+  ): Promise<AudioArchiveSyncSummary> {
+    const bucketMetadata = await fetchZipArchiveMetadata(config.audio.archiveBucketName, languageCode);
 
     if (!bucketMetadata || bucketMetadata.size === 0) {
       return { total: 0, success: 0, failed: 0, failedArchives: [] };
@@ -161,7 +164,7 @@ export default class AudioRecord extends Entity<AppDB> implements AudioRecordLoc
     if (localUpdatedAt && localUpdatedAt >= remoteUpdatedAt) return;
 
     const zipBlob = await downloadStorageObject(config.audio.archiveBucketName, archiveName);
-    const extractedFiles = await this.extractZip(zipBlob);
+    const extractedFiles = await this.extractZip(zipBlob, getArchiveLanguagePrefix(archiveName));
 
     await db.transaction('rw', db.audio_records, db.audio_metadata, async () => {
       // bulkPut is an upsert: a newer archive intentionally replaces a blob
@@ -180,7 +183,7 @@ export default class AudioRecord extends Entity<AppDB> implements AudioRecordLoc
    * @returns Map of archive filename to extracted audio blob.
    * @throws ZipExtractionError when JSZip cannot parse the blob.
    */
-  private static async extractZip(zipBlob: Blob): Promise<Map<string, Blob>> {
+  private static async extractZip(zipBlob: Blob, languagePrefix = ''): Promise<Map<string, Blob>> {
     const JSZip = await import('jszip');
     let zip;
     try {
@@ -196,7 +199,7 @@ export default class AudioRecord extends Entity<AppDB> implements AudioRecordLoc
     const extractedEntries = await Promise.all(
       Object.entries(zip.files)
         .filter(([, file]) => !file.dir)
-        .map(async ([filename, file]) => [filename, await file.async('blob')] as const),
+        .map(async ([filename, file]) => [prefixAudioFilename(filename, languagePrefix), await file.async('blob')] as const),
     );
 
     return new Map(extractedEntries);
@@ -248,6 +251,16 @@ export default class AudioRecord extends Entity<AppDB> implements AudioRecordLoc
       return this.downloadAudioWithRetry(audioName, attempt + 1);
     }
   }
+}
+
+function getArchiveLanguagePrefix(archiveName: string): string {
+  const slashIndex = archiveName.indexOf('/');
+  return slashIndex > 0 ? archiveName.slice(0, slashIndex) : '';
+}
+
+function prefixAudioFilename(filename: string, languagePrefix: string): string {
+  if (!languagePrefix || filename.startsWith(`${languagePrefix}/`)) return filename;
+  return `${languagePrefix}/${filename}`;
 }
 
 function isValidAudioBlob(audioBlob: unknown): audioBlob is Blob {

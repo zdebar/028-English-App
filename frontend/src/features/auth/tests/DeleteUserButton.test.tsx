@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   saveCurrentThemeAsGuest: vi.fn(),
   deleteAllByUserId: vi.fn(),
   deleteUserLessons: vi.fn(),
+  deleteUserLanguages: vi.fn(),
   deleteSyncRow: vi.fn(),
   rpc: vi.fn(),
   signOut: vi.fn(),
@@ -55,6 +56,10 @@ vi.mock('@/database/models/metadata', () => ({
 
 vi.mock('@/database/models/user-lessons', () => ({
   default: { removeByUserId: (...args: unknown[]) => mocks.deleteUserLessons(...args) },
+}));
+
+vi.mock('@/database/models/user-languages', () => ({
+  default: { removeByUserId: (...args: unknown[]) => mocks.deleteUserLanguages(...args) },
 }));
 
 vi.mock('@/config/supabase.config', () => ({

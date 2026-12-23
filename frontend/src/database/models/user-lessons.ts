@@ -16,6 +16,7 @@ const NULL_DATE = config.database.nullReplacementDate;
 type UserLessonAPI = Readonly<{
   user_id: string;
   lesson_id: number;
+  language_id: number;
   name: string;
   note: string | null;
   level_id: number;
@@ -35,6 +36,7 @@ type UserLessonExport = Pick<
 export default class UserLesson extends Entity<AppDB> implements UserLessonType {
   user_id!: string;
   id!: number;
+  language_id!: number;
   name!: string;
   note!: string | null;
   level_id!: number;
@@ -46,8 +48,9 @@ export default class UserLesson extends Entity<AppDB> implements UserLessonType 
   updated_at!: string;
 
   /** Returns the user's full local lesson projection. */
-  static getByUserId(userId: string): Promise<UserLessonType[]> {
-    return db.user_lessons.where('user_id').equals(userId).toArray();
+  static getByUserId(userId: string, languageId?: number): Promise<UserLessonType[]> {
+    if (languageId === undefined) return db.user_lessons.where('user_id').equals(userId).toArray();
+    return db.user_lessons.where('[user_id+language_id]').equals([userId, languageId]).toArray();
   }
 
   /** Starts a lesson once, after confirming all its items remain eligible. */
@@ -74,7 +77,7 @@ export default class UserLesson extends Entity<AppDB> implements UserLessonType 
           item.lesson_id !== lessonId ||
           item.started_at !== NULL_DATE ||
           item.deleted_at !== NULL_DATE ||
-          !item.is_cz_to_en_enabled,
+          !item.is_source_to_target_enabled,
         )
       ) {
         return { started: false, row: null };
@@ -115,9 +118,9 @@ export default class UserLesson extends Entity<AppDB> implements UserLessonType 
   }
 
   /** Pushes local progress and applies the server's lesson-content projection. */
-  static async syncFromRemote(userId: string): Promise<AppDataSyncResult> {
-    const { lastSyncedAt, newSyncedAt } = await getSyncTimestamps(TableName.UserLessons, userId);
-    const localSnapshot = await this.getByUserId(userId);
+  static async syncFromRemote(userId: string, languageId: number): Promise<AppDataSyncResult> {
+    const { lastSyncedAt, newSyncedAt } = await getSyncTimestamps(TableName.UserLessons, userId, languageId);
+    const localSnapshot = await this.getByUserId(userId, languageId);
     const localRowsToPush = localSnapshot
       .filter((row) => row.started_at !== NULL_DATE)
       .filter((row) => isWithinSyncWindow(row.updated_at, lastSyncedAt, newSyncedAt))
@@ -125,6 +128,7 @@ export default class UserLesson extends Entity<AppDB> implements UserLessonType 
 
     const { data, error } = await supabaseInstance.rpc('upsert_fetch_user_lessons', {
       p_user_id: userId,
+      p_language_id: languageId,
       p_last_synced_at: lastSyncedAt,
       p_sync_until: newSyncedAt,
       p_user_lessons: localRowsToPush,
@@ -140,7 +144,7 @@ export default class UserLesson extends Entity<AppDB> implements UserLessonType 
     const remoteRows = (data ?? []) as UserLessonAPI[];
     const { toUpsert, toDelete } = splitDeleted(remoteRows);
     const changes = await db.transaction('rw', db.user_lessons, db.metadata, async () => {
-      const currentRows = await this.getByUserId(userId);
+      const currentRows = await this.getByUserId(userId, languageId);
       const concurrentKeys = getConcurrentKeys(localSnapshot, currentRows, getUserLessonKey);
 
       const rowsToDelete = toDelete.filter((row) => !concurrentKeys.has(getAPIUserLessonKey(row)));
@@ -153,7 +157,7 @@ export default class UserLesson extends Entity<AppDB> implements UserLessonType 
       }
       if (rowsToUpsert.length > 0) await db.user_lessons.bulkPut(rowsToUpsert);
       if (concurrentKeys.size === 0) {
-        await SyncMetadata.markAsSynced(TableName.UserLessons, newSyncedAt, userId);
+        await SyncMetadata.markAsSynced(TableName.UserLessons, newSyncedAt, userId, languageId);
       }
 
       return {
@@ -195,6 +199,7 @@ function convertAPIToLocal(row: UserLessonAPI): UserLessonType {
   return {
     user_id: row.user_id,
     id: row.lesson_id,
+    language_id: row.language_id,
     name: row.name,
     note: row.note,
     level_id: row.level_id,

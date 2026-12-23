@@ -39,7 +39,7 @@ vi.mock('@/components/UI/buttons/CloseButton', () => ({
 
 vi.mock('@/features/vocabulary/DirectionToggle', () => ({
   default: ({ onChange }: any) => (
-    <button data-testid="direction-dd" onClick={() => onChange('english')}>
+    <button data-testid="direction-dd" onClick={() => onChange('target_text')}>
       direction
     </button>
   ),
@@ -66,8 +66,8 @@ describe('VocabularyList', () => {
     render(
       <VocabularyList
         filteredWords={[
-          { item_id: 1, czech: 'ahoj', english: 'hello' } as any,
-          { item_id: 2, czech: 'auto', english: 'car' } as any,
+          { item_id: 1, czech: 'ahoj', target_text: 'hello' } as any,
+          { item_id: 2, czech: 'auto', target_text: 'car' } as any,
         ]}
         loading={false}
         visibleCount={2}
@@ -93,9 +93,9 @@ describe('VocabularyList', () => {
     render(
       <VocabularyList
         filteredWords={[
-          { item_id: 1, czech: 'ahoj', english: 'hello' } as any,
-          { item_id: 2, czech: 'auto', english: 'car' } as any,
-          { item_id: 3, czech: 'dům', english: 'house' } as any,
+          { item_id: 1, czech: 'ahoj', target_text: 'hello' } as any,
+          { item_id: 2, czech: 'auto', target_text: 'car' } as any,
+          { item_id: 3, czech: 'dům', target_text: 'house' } as any,
         ]}
         loading={false}
         visibleCount={1}
@@ -134,6 +134,6 @@ describe('VocabularyList', () => {
     expect(setSearchTerm).toHaveBeenCalledWith('abc');
 
     fireEvent.click(screen.getByTestId('direction-dd'));
-    expect(setDisplayField).toHaveBeenCalledWith('english');
+    expect(setDisplayField).toHaveBeenCalledWith('target_text');
   });
 });

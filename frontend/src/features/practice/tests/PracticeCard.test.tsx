@@ -11,27 +11,28 @@ const mocks = vi.hoisted<{ userId: string | null } & Record<string, any>>(() => 
   makePracticeItem: (overrides: Partial<UserItemLocal> = {}): UserItemLocal => ({
     user_id: 'u1',
     item_id: 1,
+    language_id: 1,
     czech: 'ahoj',
     czech_description: null,
-    english: 'hello',
+    target_text: 'hello',
     pronunciation: 'həˈloʊ',
     audio: 'hello.opus',
     sort_order: 1,
     curriculum_sort_path: [1, 1, 1],
-    progress_cz_to_en: 2,
-    progress_en_to_cz: 0,
-    is_cz_to_en_enabled: true,
-    is_en_to_cz_enabled: true,
+    progress_source_to_target: 2,
+    progress_target_to_source: 0,
+    is_source_to_target_enabled: true,
+    is_target_to_source_enabled: true,
     note_id: null,
     lesson_id: 1,
     updated_at: '2024-01-01T00:00:00.000Z',
     is_vocabulary: 1,
     started_at: '2024-01-01T00:00:00.000Z',
     deleted_at: '9999-12-31T00:00:00.000Z',
-    next_at_cz_to_en: '2024-01-01T00:00:00.000Z',
-    mastered_at_cz_to_en: '9999-12-31T00:00:00.000Z',
-    next_at_en_to_cz: '2024-01-01T00:00:00.000Z',
-    mastered_at_en_to_cz: '9999-12-31T00:00:00.000Z',
+    next_at_source_to_target: '2024-01-01T00:00:00.000Z',
+    mastered_at_source_to_target: '9999-12-31T00:00:00.000Z',
+    next_at_target_to_source: '2024-01-01T00:00:00.000Z',
+    mastered_at_target_to_source: '9999-12-31T00:00:00.000Z',
     ...overrides,
   }),
   practiceDeck: {
@@ -45,7 +46,7 @@ const mocks = vi.hoisted<{ userId: string | null } & Record<string, any>>(() => 
     revealed: false,
     setRevealed: vi.fn(),
     czech: 'ahoj',
-    english: 'hello-hint',
+    targetText: 'hello-hint',
     pronunciation: '\u00A0',
     audioDisabled: false,
     plusHint: vi.fn(),
@@ -180,7 +181,7 @@ vi.mock('@/features/practice/hooks/use-practice-deck', () => ({
         revealed: false,
         setRevealed: vi.fn(),
         czech: '',
-        english: '',
+        targetText: '',
         pronunciation: '\u00A0',
         audioDisabled: true,
         handleReveal: vi.fn(),
@@ -298,7 +299,7 @@ describe('PracticeCard', () => {
     mocks.practiceDeck.currentItem = mocks.makePracticeItem({
       item_id: 1,
       czech: 'ahoj',
-      english: 'hello',
+      target_text: 'hello',
       pronunciation: 'həˈloʊ',
       audio: 'hello.opus',
       progress: 2,
@@ -318,7 +319,7 @@ describe('PracticeCard', () => {
     mocks.practiceDeck.finishedReview = false;
     mocks.practiceDeck.revealed = false;
     mocks.practiceDeck.czech = 'ahoj';
-    mocks.practiceDeck.english = 'hello-hint';
+    mocks.practiceDeck.targetText = 'hello-hint';
     mocks.practiceDeck.pronunciation = '\u00A0';
     mocks.practiceDeck.audioDisabled = false;
     mocks.practiceDeck.loading = false;
@@ -368,10 +369,10 @@ describe('PracticeCard', () => {
 
   it('keeps the English answer in place while revealing the Czech answer in EN-to-CZ practice', () => {
     mocks.practiceDeck.currentItem = mocks.makePracticeItem({
-      review_direction: 'en_to_cz',
+      review_direction: 'target_to_source',
       czech_description: 'Pozdrav',
     });
-    mocks.practiceDeck.english = 'hello';
+    mocks.practiceDeck.targetText = 'hello';
     mocks.practiceDeck.revealed = false;
 
     const { container, rerender } = render(<PracticeCard />);
@@ -615,7 +616,7 @@ describe('PracticeCard', () => {
         progressLabel="1 / 2"
         revealed
         czech="ahoj"
-        english="hello"
+        targetText="hello"
         pronunciation="hello"
         audioDisabled={false}
         handleReveal={vi.fn()}
@@ -655,7 +656,7 @@ describe('PracticeCard', () => {
         progressLabel="1 / 2"
         revealed
         czech="ahoj"
-        english="hello"
+        targetText="hello"
         pronunciation="hello"
         audioDisabled={false}
         handleReveal={vi.fn()}
@@ -772,7 +773,7 @@ describe('PracticeCard', () => {
         progressLabel="Round 1/2"
         revealed
         czech="ahoj"
-        english="hello"
+        targetText="hello"
         pronunciation="hello"
         audioDisabled={false}
         handleReveal={vi.fn()}
@@ -802,7 +803,7 @@ describe('PracticeCard', () => {
         progressLabel="1 / 2"
         revealed
         czech="ahoj"
-        english="hello"
+        targetText="hello"
         pronunciation="hello"
         audioDisabled={false}
         handleReveal={vi.fn()}
@@ -835,7 +836,7 @@ describe('PracticeCard', () => {
         progressLabel="1 / 2"
         revealed
         czech="ahoj"
-        english="hello"
+        targetText="hello"
         pronunciation="hello"
         audioDisabled={false}
         handleReveal={vi.fn()}
@@ -868,7 +869,7 @@ describe('PracticeCard', () => {
           progressLabel="1 / 2"
           revealed={revealed}
           czech="ahoj"
-          english="hello"
+          targetText="hello"
           pronunciation="hello"
           audioDisabled={false}
           handleReveal={vi.fn()}
@@ -911,7 +912,7 @@ describe('PracticeCard', () => {
         progressLabel="Round 1/2"
         revealed
         czech="ahoj"
-        english="hello"
+        targetText="hello"
         pronunciation="hello"
         audioDisabled={false}
         handleReveal={vi.fn()}

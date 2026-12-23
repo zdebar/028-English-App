@@ -8,7 +8,7 @@ describe('useHint', () => {
     const { result } = renderHook(() => useHint('ahoj', 'hello'));
 
     expect(result.current.index).toBe(0);
-    expect(result.current.englishHinted).toBe('\u00A0');
+    expect(result.current.targetHinted).toBe('\u00A0');
     expect(result.current.czechHinted).toBe('\u00A0');
   });
 
@@ -19,7 +19,7 @@ describe('useHint', () => {
       result.current.plusHint();
     });
     expect(result.current.index).toBe(1);
-    expect(result.current.englishHinted).toBe('h');
+    expect(result.current.targetHinted).toBe('h');
     expect(result.current.czechHinted).toBe('\u00A0');
 
     act(() => {
@@ -29,7 +29,7 @@ describe('useHint', () => {
       result.current.plusHint();
     });
     expect(result.current.index).toBe(5);
-    expect(result.current.englishHinted).toBe('hello');
+    expect(result.current.targetHinted).toBe('hello');
     expect(result.current.czechHinted).toBe('\u00A0');
 
     act(() => {
@@ -43,7 +43,7 @@ describe('useHint', () => {
   it('handles missing english by revealing czech after first increment', () => {
     const { result } = renderHook(() => useHint('ahoj', ''));
 
-    expect(result.current.englishHinted).toBe('\u00A0');
+    expect(result.current.targetHinted).toBe('\u00A0');
     expect(result.current.czechHinted).toBe('\u00A0');
 
     act(() => {
@@ -63,14 +63,14 @@ describe('useHint', () => {
     });
 
     expect(result.current.index).toBe(2);
-    expect(result.current.englishHinted).toBe('he');
+    expect(result.current.targetHinted).toBe('he');
 
     act(() => {
       result.current.resetHint();
     });
 
     expect(result.current.index).toBe(0);
-    expect(result.current.englishHinted).toBe('\u00A0');
+    expect(result.current.targetHinted).toBe('\u00A0');
     expect(result.current.czechHinted).toBe('\u00A0');
   });
 

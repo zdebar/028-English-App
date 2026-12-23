@@ -288,7 +288,7 @@ export function usePracticeDeck(
     setRevealed,
     czech: cardState.czech,
     czechHintVisible: cardState.czechHintVisible,
-    english: cardState.english,
+    targetText: cardState.targetText,
     pronunciation: getReviewPronunciation(currentItem, revealed),
     audio: getReviewAudio(currentItem),
     audioDisabled: cardState.audioDisabled,
@@ -314,7 +314,7 @@ function getInitialProcessedDeck(deck: ReviewDeckData | undefined): ReviewDeckDa
 }
 
 function getInitialReviewDirection(deck: ReviewDeckData | undefined): ReviewDirection {
-  return deck?.reviewDirection ?? 'cz_to_en';
+  return deck?.reviewDirection ?? 'source_to_target';
 }
 
 function getFetchedReviewDeck(dataReady: boolean, deck: ReviewDeckData | undefined): ReviewDeckData | null {
@@ -502,8 +502,8 @@ async function saveReviewItemForUser(
   if (!userId) return false;
 
   try {
-    if (item.review_direction === 'en_to_cz') {
-      await UserItem.savePracticeDeck([item], 'en_to_cz');
+    if (item.review_direction === 'target_to_source') {
+      await UserItem.savePracticeDeck([item], 'target_to_source');
     } else {
       await UserItem.savePracticeDeck([item]);
     }
@@ -617,15 +617,15 @@ function loadNextDirectionDeck(
   reviewPackage: ReviewPracticePackage,
   currentDirection: ReviewDirection,
 ): ReviewDeckData | null {
-  if (currentDirection === 'cz_to_en') {
-    const enToCzDeck = reviewPackage.decks.en_to_cz;
+  if (currentDirection === 'source_to_target') {
+    const enToCzDeck = reviewPackage.decks.target_to_source;
     return enToCzDeck.entries.length > 0 ? enToCzDeck : null;
   }
 
-  const czToEnDeck = reviewPackage.decks.cz_to_en;
+  const czToEnDeck = reviewPackage.decks.source_to_target;
   if (czToEnDeck.entries.length > 0) return czToEnDeck;
 
-  const enToCzDeck = reviewPackage.decks.en_to_cz;
+  const enToCzDeck = reviewPackage.decks.target_to_source;
   if (enToCzDeck.entries.length > 0) return enToCzDeck;
   return null;
 }

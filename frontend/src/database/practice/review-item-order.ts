@@ -13,8 +13,8 @@ export function compareReviewItems(left: PracticeDeckItem, right: PracticeDeckIt
 }
 
 export function getReviewItemNextAt(item: UserItemLocal): string {
-  const nextAt = item.review_direction === 'en_to_cz'
-    ? item.next_at_en_to_cz ?? item.next_at_cz_to_en
-    : item.next_at_cz_to_en;
+  const nextAt = item.review_direction === 'target_to_source'
+    ? item.next_at_target_to_source ?? item.next_at_source_to_target
+    : item.next_at_source_to_target;
   return nextAt === NULL_DATE ? RESET_SORT_DATE : nextAt;
 }

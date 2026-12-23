@@ -36,12 +36,22 @@ export default abstract class SyncEntityModel extends Entity<AppDB> {
    * @throws SupabaseError when the remote select fails.
    * @throws Error when metadata validation fails.
    */
-  static async syncFromRemote<T extends SyncRow>(this: SyncEntityModelStatic<T>): Promise<AppDataSyncResult> {
-    const { lastSyncedAt, newSyncedAt } = await getSyncTimestamps(this.syncTableName);
-    const { data, error } = await supabaseInstance
+  static async syncFromRemote<T extends SyncRow>(
+    this: SyncEntityModelStatic<T>,
+    languageId?: number,
+  ): Promise<AppDataSyncResult> {
+    const { lastSyncedAt, newSyncedAt } = await getSyncTimestamps(
+      this.syncTableName,
+      undefined,
+      languageId,
+    );
+    let query = supabaseInstance
       .from(this.syncTableName)
       .select(this.syncSelect)
-      .gt('updated_at', lastSyncedAt);
+      .gt('updated_at', lastSyncedAt)
+      .lte('updated_at', newSyncedAt);
+    if (languageId !== undefined) query = query.eq('language_id', languageId);
+    const { data, error } = await query;
 
     if (error) {
       throw new SupabaseError(`Failed to fetch ${this.syncEntityName} data from supabase`, error, {
@@ -59,7 +69,7 @@ export default abstract class SyncEntityModel extends Entity<AppDB> {
       if (toUpsert.length > 0) {
         await this.syncTable.bulkPut(toUpsert);
       }
-      await SyncMetadata.markAsSynced(this.syncTableName, newSyncedAt);
+      await SyncMetadata.markAsSynced(this.syncTableName, newSyncedAt, undefined, languageId);
     });
 
     return {

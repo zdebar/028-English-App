@@ -20,14 +20,14 @@ const mocks = vi.hoisted(() => ({
   },
   ensureDataPackage: vi.fn(),
   createReviewPackage: () => {
-    const emptyDeck = (reviewDirection: 'cz_to_en' | 'en_to_cz') => ({
+    const emptyDeck = (reviewDirection: 'source_to_target' | 'target_to_source') => ({
       entries: [],
       availabilityCheckedAt: '2026-06-24T10:00:00.000Z',
       abandoned: true,
       reviewKind: 'grammar' as const,
       reviewDirection,
     });
-    const initialDeck = mocks.fetchData ?? emptyDeck('cz_to_en');
+    const initialDeck = mocks.fetchData ?? emptyDeck('source_to_target');
     return {
       availability: {
         ...mocks.availability,
@@ -36,8 +36,8 @@ const mocks = vi.hoisted(() => ({
       },
       initialDeck,
       decks: {
-        cz_to_en: mocks.directionDecks.cz_to_en ?? emptyDeck('cz_to_en'),
-        en_to_cz: mocks.directionDecks.en_to_cz ?? emptyDeck('en_to_cz'),
+        source_to_target: mocks.directionDecks.source_to_target ?? emptyDeck('source_to_target'),
+        target_to_source: mocks.directionDecks.target_to_source ?? emptyDeck('target_to_source'),
       },
       soundGroups: [],
     };
@@ -51,7 +51,7 @@ type ReviewDeckData = {
   availabilityCheckedAt: string;
   abandoned: boolean;
   reviewKind: 'grammar' | 'vocabulary';
-  reviewDirection: 'cz_to_en' | 'en_to_cz';
+  reviewDirection: 'source_to_target' | 'target_to_source';
   availableCount?: number;
 };
 
@@ -77,7 +77,7 @@ vi.mock('@/database/state/data-selectors', () => ({
 
 vi.mock('@/database/practice/review-item-order', () => ({
   compareReviewItems: (left: PracticeDeckEntry['item'], right: PracticeDeckEntry['item']) =>
-    left.next_at_cz_to_en.localeCompare(right.next_at_cz_to_en),
+    left.next_at_source_to_target.localeCompare(right.next_at_source_to_target),
 }));
 
 vi.mock('../hooks/use-review-entry-details', () => ({
@@ -97,7 +97,7 @@ vi.mock('@/features/practice/hooks/use-practice-card-state', () => ({
     resetHint: mocks.resetHint,
     resetQuestionState: () => setRevealed(false),
     czech: currentItem?.czech ?? '',
-    english: revealed ? currentItem?.english : '\u00A0',
+    targetText: revealed ? currentItem?.target_text : '\u00A0',
     audioDisabled: false,
     handleReveal: vi.fn(),
     plusHint: vi.fn(),
@@ -156,7 +156,7 @@ describe('usePracticeDeck', () => {
   });
 
   it('adds currently available prompts in both directions to the session total', async () => {
-    const initialData = reviewDeckResult([entry(1), entry(2)], 'cz_to_en', 2);
+    const initialData = reviewDeckResult([entry(1), entry(2)], 'source_to_target', 2);
     mocks.fetchData = initialData;
     mocks.availability.grammarReviewDueCount = 3;
     const { result } = renderHook(() => usePracticeDeck('u1', 'grammar'));
@@ -303,7 +303,7 @@ describe('usePracticeDeck', () => {
         availabilityCheckedAt: '2026-06-24T11:00:00.000Z',
         abandoned: true,
         reviewKind: 'vocabulary',
-        reviewDirection: 'cz_to_en',
+        reviewDirection: 'source_to_target',
       };
     });
     const { result } = renderHook(() => usePracticeDeck('u1'));
@@ -316,14 +316,14 @@ describe('usePracticeDeck', () => {
   });
 
   it('switches from CZ-to-EN to EN-to-CZ without reloading the CZ queue', async () => {
-    mocks.fetchData = reviewDeckResult([entry(1)], 'cz_to_en', 2);
+    mocks.fetchData = reviewDeckResult([entry(1)], 'source_to_target', 2);
     mocks.applyPracticeProgress.mockImplementationOnce((item: PracticeDeckEntry['item']) => ({
       ...item,
-      next_at_cz_to_en: '9999-01-01T00:00:00.000Z',
+      next_at_source_to_target: '9999-01-01T00:00:00.000Z',
       updated_at: 'now',
     }));
-    mocks.directionDecks.en_to_cz = reviewDeckResult([entry(2, 'en_to_cz')], 'en_to_cz', 2);
-    mocks.directionDecks.cz_to_en = reviewDeckResult([], 'cz_to_en', 2);
+    mocks.directionDecks.target_to_source = reviewDeckResult([entry(2, 'target_to_source')], 'target_to_source', 2);
+    mocks.directionDecks.source_to_target = reviewDeckResult([], 'source_to_target', 2);
 
     const { result } = renderHook(() => usePracticeDeck('u1'));
     await waitFor(() => expect(result.current.currentItem?.item_id).toBe(1));
@@ -332,7 +332,7 @@ describe('usePracticeDeck', () => {
     await act(async () => result.current.nextItem('correct'));
 
     expect(result.current.currentItem?.item_id).toBe(2);
-    expect(result.current.currentItem?.review_direction).toBe('en_to_cz');
+    expect(result.current.currentItem?.review_direction).toBe('target_to_source');
     expect(result.current.progressLabel).toBe('1 / 2');
     expect(mocks.ensureDataPackage).toHaveBeenCalledWith('u1', { kind: 'review-practice', reviewKind: 'grammar' });
   });
@@ -362,7 +362,7 @@ describe('usePracticeDeck', () => {
       availabilityCheckedAt: '2026-06-24T11:00:00.000Z',
       abandoned: true,
       reviewKind: 'vocabulary',
-      reviewDirection: 'cz_to_en',
+      reviewDirection: 'source_to_target',
     };
     await act(async () => {
       resolveSave();
@@ -418,7 +418,7 @@ describe('usePracticeDeck', () => {
 
 function reviewDeckResult(
   entries: PracticeDeckEntry[],
-  reviewDirection: 'cz_to_en' | 'en_to_cz' = 'cz_to_en',
+  reviewDirection: 'source_to_target' | 'target_to_source' = 'source_to_target',
   availableCount?: number,
 ): ReviewDeckData {
   return {
@@ -433,33 +433,34 @@ function reviewDeckResult(
 
 function entry(
   itemId: number,
-  direction: 'cz_to_en' | 'en_to_cz' = 'cz_to_en',
+  direction: 'source_to_target' | 'target_to_source' = 'source_to_target',
 ): PracticeDeckEntry {
   return {
     item: {
       user_id: 'u1',
       item_id: itemId,
+      language_id: 1,
       review_direction: direction,
-      progress_en_to_cz: 0,
-      is_cz_to_en_enabled: true,
-      is_en_to_cz_enabled: true,
+      progress_target_to_source: 0,
+      is_source_to_target_enabled: true,
+      is_target_to_source_enabled: true,
       czech: 'ahoj',
       czech_description: null,
-      english: 'hello',
+      target_text: 'hello',
       pronunciation: '',
       audio: null,
       is_vocabulary: 0,
       sort_order: itemId,
       curriculum_sort_path: [1, 1, itemId],
       note_id: null,
-      progress_cz_to_en: 0,
+      progress_source_to_target: 0,
       started_at: '2026-01-01',
       updated_at: '2026-01-01',
       deleted_at: '9999-01-01',
-      next_at_cz_to_en: '2026-01-01',
-      mastered_at_cz_to_en: '9999-01-01',
-      next_at_en_to_cz: '2026-01-01',
-      mastered_at_en_to_cz: '9999-01-01',
+      next_at_source_to_target: '2026-01-01',
+      mastered_at_source_to_target: '9999-01-01',
+      next_at_target_to_source: '2026-01-01',
+      mastered_at_target_to_source: '9999-01-01',
       lesson_id: 1,
     },
     note: null,

@@ -218,8 +218,8 @@ function buildReviewPracticePackage(
   const now = state.nowIso;
   const initialDeck = enrichReviewDeck(state, userId, selectReviewDeck(state, userId, reviewKind, undefined, now));
   const decks: Record<ReviewDirection, ReviewDeckData> = {
-    cz_to_en: enrichReviewDeck(state, userId, selectReviewDeck(state, userId, reviewKind, 'cz_to_en', now)),
-    en_to_cz: enrichReviewDeck(state, userId, selectReviewDeck(state, userId, reviewKind, 'en_to_cz', now)),
+    source_to_target: enrichReviewDeck(state, userId, selectReviewDeck(state, userId, reviewKind, 'source_to_target', now)),
+    target_to_source: enrichReviewDeck(state, userId, selectReviewDeck(state, userId, reviewKind, 'target_to_source', now)),
   };
   return {
     availability: selectPracticeAvailability(state, userId, new Date(now)),

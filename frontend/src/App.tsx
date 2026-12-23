@@ -16,20 +16,21 @@ import { useViewportSize } from './components/Layout/use-viewport-size';
 import { useInAppRouteHistory } from '@/routing/in-app-route-history';
 import { useDataManagerLifecycle } from '@/database/state/use-data-manager-lifecycle';
 import { ROUTES } from '@/config/routes.config';
+import { useActiveLanguage } from '@/features/languages/use-active-language';
 
 export default function App() {
   const userId = useAuthStore((state) => state.userId);
   const authLoading = useAuthStore((state) => state.loading);
   const initAudio = useAudioStore((state) => state.init);
   const isHomeRoute = useLocation().pathname === ROUTES.home;
-
-  useDataManagerLifecycle(userId, isHomeRoute);
+  const { languageId: activeLanguageId, languageCode: activeLanguageCode } = useActiveLanguage();
+  useDataManagerLifecycle(userId, isHomeRoute, activeLanguageId);
   useInAppRouteHistory();
   useEffect(() => {
     initAudio(userId);
   }, [initAudio, userId]);
   useThemeLoader(userId, authLoading);
-  usePeriodicSync(userId);
+  usePeriodicSync(userId, activeLanguageId, activeLanguageCode);
   const viewportSize = useViewportSize();
   const { headerLayout, secondaryLayout } = useResponsiveLayout(viewportSize);
   const sideHeaderOrientation = useSideHeaderOrientation(viewportSize.width);

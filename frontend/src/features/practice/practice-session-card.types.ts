@@ -24,7 +24,7 @@ export type PracticeSessionCardProps = Readonly<{
   czechDescription?: string | null;
   czechHidden?: boolean;
   czechHintVisible?: boolean;
-  english: string | undefined;
+  targetText: string | undefined;
   pronunciation: string | undefined;
   audio?: string | null;
   audioDisabled: boolean;

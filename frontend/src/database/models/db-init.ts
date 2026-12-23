@@ -4,6 +4,7 @@ import AudioRecord from '@/database/models/audio-records';
 import Levels from '@/database/models/levels';
 import SyncMetadata from '@/database/models/metadata';
 import UserItem from '@/database/models/user-items';
+import UserLanguage from '@/database/models/user-languages';
 import Notes from './notes';
 import UserLesson from './user-lessons';
 import Groups from './groups';
@@ -22,6 +23,7 @@ export function initDbMappings(): void {
   db.audio_metadata.mapToClass(AudioMetadata);
   db.metadata.mapToClass(SyncMetadata);
   db.user_lessons.mapToClass(UserLesson);
+  db.user_languages.mapToClass(UserLanguage);
   db.groups.mapToClass(Groups);
   db.group_items.mapToClass(GroupItem);
   db.group_relations.mapToClass(GroupRelation);

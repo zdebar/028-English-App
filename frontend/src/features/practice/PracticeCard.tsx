@@ -71,9 +71,9 @@ function PracticeCardBody({ deck, onDetailLoadError }: PracticeCardBodyProps) {
       ensureDetailLoaded={deck.ensureDetailLoaded}
       onDetailLoadError={onDetailLoadError}
       itemProgressLabel={formatProgress(
-        currentItem.review_direction === 'en_to_cz'
-          ? currentItem.progress_en_to_cz
-          : currentItem.progress_cz_to_en,
+        currentItem.review_direction === 'target_to_source'
+          ? currentItem.progress_target_to_source
+          : currentItem.progress_source_to_target,
       ) ?? ''}
       progressLabel={deck.progressLabel}
       progressHelpText={TEXTS.reviewProgress}
@@ -83,9 +83,9 @@ function PracticeCardBody({ deck, onDetailLoadError }: PracticeCardBodyProps) {
       revealed={deck.revealed}
       czech={deck.czech}
       czechDescription={currentItem.czech_description}
-      czechHidden={currentItem.review_direction === 'en_to_cz' && !deck.revealed}
+      czechHidden={currentItem.review_direction === 'target_to_source' && !deck.revealed}
       czechHintVisible={deck.czechHintVisible}
-      english={deck.english}
+      targetText={deck.targetText}
       pronunciation={deck.pronunciation}
       audio={currentItem.audio}
       audioDisabled={deck.audioDisabled}

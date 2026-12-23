@@ -17,6 +17,7 @@ GRANT EXECUTE ON FUNCTION public.is_non_demo_user() TO authenticated;
 REVOKE ALL PRIVILEGES ON TABLE
   public.items,
   public.lessons,
+  public.languages,
   public.levels,
   public.notes,
   public.groups,
@@ -27,6 +28,7 @@ FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE
   public.items,
   public.lessons,
+  public.languages,
   public.levels,
   public.notes,
   public.groups,
@@ -36,6 +38,7 @@ TO authenticated;
 
 ALTER TABLE public.items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lessons ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.languages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.levels ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.groups ENABLE ROW LEVEL SECURITY;
@@ -54,6 +57,7 @@ DROP POLICY IF EXISTS "Enable read access for all users" ON public.levels;
 DROP POLICY IF EXISTS "Enable read access for all users" ON public.notes;
 DROP POLICY IF EXISTS catalog_select_authenticated ON public.items;
 DROP POLICY IF EXISTS catalog_select_authenticated ON public.lessons;
+DROP POLICY IF EXISTS catalog_select_authenticated ON public.languages;
 DROP POLICY IF EXISTS catalog_select_authenticated ON public.levels;
 DROP POLICY IF EXISTS catalog_select_authenticated ON public.notes;
 CREATE POLICY catalog_select_authenticated ON public.items
@@ -63,6 +67,18 @@ CREATE POLICY catalog_select_authenticated ON public.items
 CREATE POLICY catalog_select_authenticated ON public.lessons
   FOR SELECT TO authenticated
   USING (TRUE);
+
+CREATE POLICY catalog_select_authenticated ON public.languages
+  FOR SELECT TO authenticated
+  USING (deleted_at IS NULL);
+
+REVOKE ALL PRIVILEGES ON TABLE public.user_languages FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.user_languages TO authenticated;
+ALTER TABLE public.user_languages ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS user_languages_select_own ON public.user_languages;
+CREATE POLICY user_languages_select_own ON public.user_languages
+  FOR SELECT TO authenticated
+  USING (user_id = (SELECT auth.uid()));
 
 CREATE POLICY catalog_select_authenticated ON public.levels
   FOR SELECT TO authenticated

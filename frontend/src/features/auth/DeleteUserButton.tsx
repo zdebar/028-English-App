@@ -2,6 +2,7 @@ import { supabaseInstance } from '@/config/supabase.config';
 import SyncMetadata from '@/database/models/metadata';
 import UserItem from '@/database/models/user-items';
 import UserLesson from '@/database/models/user-lessons';
+import UserLanguage from '@/database/models/user-languages';
 import { clearAllLocalStorageForUser } from '@/utils/storage.utils';
 import { useAuthStore } from '@/features/auth/use-auth-store';
 import { withSettledSummary } from '@/features/logging/logging.utils';
@@ -56,6 +57,7 @@ export default function DeleteUserButton({ className }: DeleteUserButtonProps): 
         SyncMetadata.deleteSyncRow(TableName.UserItems, deletingUserId),
         SyncMetadata.deleteSyncRow(TableName.UserLessons, deletingUserId),
         UserLesson.removeByUserId(deletingUserId),
+        UserLanguage.removeByUserId(deletingUserId),
       ],
       'Operation failed during local cleanup',
     );

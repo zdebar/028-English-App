@@ -18,7 +18,7 @@ type UsePracticeCardStateOptions = {
 
 type PracticeAudioPhasesOptions = {
   currentItem: UserItemLocal | null;
-  isEnToCz: boolean;
+  isTargetToSource: boolean;
   revealed: boolean;
   audioLoading: boolean;
   audioError: boolean;
@@ -36,11 +36,11 @@ export function usePracticeCardState({
   isCompletion = false,
   setRevealed,
 }: UsePracticeCardStateOptions) {
-  const isEnToCz = currentItem?.review_direction === 'en_to_cz';
+  const isTargetToSource = currentItem?.review_direction === 'target_to_source';
   const attemptedAudioItem = useRef<UserItemLocal | null>(null);
-  const { englishHinted, czechHinted, resetHint, plusHint } = useHint(
+  const { targetHinted, czechHinted, resetHint, plusHint } = useHint(
     currentItem?.czech,
-    currentItem?.english,
+    currentItem?.target_text,
   );
   const {
     playAudio: playAudioForFilename,
@@ -62,13 +62,13 @@ export function usePracticeCardState({
 
   const audioDisabled = isPracticeAudioDisabled(
     revealed,
-    isEnToCz,
+    isTargetToSource,
     currentItem,
     isAudioReady,
   );
   usePracticeAudioPhases({
     currentItem,
-    isEnToCz,
+    isTargetToSource,
     revealed,
     audioLoading,
     audioError,
@@ -78,15 +78,15 @@ export function usePracticeCardState({
     stopAudio,
   });
 
-  const czech = getPracticeCzech(currentItem, isEnToCz, revealed, czechHinted);
-  const english = getPracticeEnglish(
+  const czech = getPracticeCzech(currentItem, isTargetToSource, revealed, czechHinted);
+  const targetText = getPracticeTargetText(
     currentItem,
-    isEnToCz,
+    isTargetToSource,
     revealed,
     audioError,
-    englishHinted,
+    targetHinted,
   );
-  const czechHintVisible = isEnToCz && !revealed && czechHinted !== NBSP;
+  const czechHintVisible = isTargetToSource && !revealed && czechHinted !== NBSP;
 
   const resetQuestionState = useCallback(() => {
     setRevealed(false);
@@ -95,13 +95,13 @@ export function usePracticeCardState({
 
   const handleReveal = useCallback(() => {
     revealPracticeCard(
-      isEnToCz,
+      isTargetToSource,
       revealed,
       audioError,
       playAudioInternal,
       setRevealed,
     );
-  }, [audioError, isEnToCz, playAudioInternal, revealed, setRevealed]);
+  }, [audioError, isTargetToSource, playAudioInternal, revealed, setRevealed]);
 
   return {
     audioDisabled,
@@ -110,7 +110,7 @@ export function usePracticeCardState({
     audioLoading,
     czech,
     czechHintVisible,
-    english,
+    targetText,
     handleReveal,
     isPlaying,
     playAudio: playAudioInternal,
@@ -146,25 +146,25 @@ function getAudioInput(
   return [...audioFiles, currentItem.audio];
 }
 
-function getPracticeEnglish(
+function getPracticeTargetText(
   item: UserItemLocal | null,
-  isEnToCz: boolean,
+  isTargetToSource: boolean,
   revealed: boolean,
   audioError: boolean,
-  englishHinted: string,
+  targetHinted: string,
 ): string | undefined {
-  if (!isEnToCz) return getEnglishText(item, revealed, englishHinted);
-  if (revealed || !item?.audio?.trim() || audioError) return item?.english;
-  return englishHinted;
+  if (!isTargetToSource) return getTargetText(item, revealed, targetHinted);
+  if (revealed || !item?.audio?.trim() || audioError) return item?.target_text;
+  return targetHinted;
 }
 
 function isPracticeAudioDisabled(
   revealed: boolean,
-  isEnToCz: boolean,
+  isTargetToSource: boolean,
   currentItem: UserItemLocal | null,
   isAudioReady: (audio: string) => boolean | null,
 ): boolean {
-  const shouldHideAudio = !revealed && !isEnToCz;
+  const shouldHideAudio = !revealed && !isTargetToSource;
   const audioUnavailable = !isAudioPlayable(currentItem?.audio, isAudioReady);
   return shouldHideAudio || audioUnavailable;
 }
@@ -173,12 +173,12 @@ function getCzechText(currentItem: UserItemLocal | null): string | undefined {
   return currentItem?.czech;
 }
 
-function getEnglishText(
+function getTargetText(
   currentItem: UserItemLocal | null,
   revealed: boolean,
-  englishHinted: string,
+  targetHinted: string,
 ): string | undefined {
-  return revealed ? currentItem?.english : englishHinted;
+  return revealed ? currentItem?.target_text : targetHinted;
 }
 
 function getPronunciationText(currentItem: UserItemLocal | null, revealed: boolean): string {
@@ -188,11 +188,11 @@ function getPronunciationText(currentItem: UserItemLocal | null, revealed: boole
 
 function getPracticeCzech(
   item: UserItemLocal | null,
-  isEnToCz: boolean,
+  isTargetToSource: boolean,
   revealed: boolean,
   czechHinted: string,
 ): string | undefined {
-  if (isEnToCz && !revealed) return czechHinted;
+  if (isTargetToSource && !revealed) return czechHinted;
   return getCzechText(item);
 }
 
@@ -201,14 +201,14 @@ function stopAudioOnCompletion(isCompletion: boolean, stopAudio: () => void): vo
 }
 
 function revealPracticeCard(
-  isEnToCz: boolean,
+  isTargetToSource: boolean,
   revealed: boolean,
   audioError: boolean,
   playAudio: () => Promise<AudioPlaybackResult>,
   setRevealed: Dispatch<SetStateAction<boolean>>,
 ): void {
   if (revealed) return;
-  if (!isEnToCz && !audioError) {
+  if (!isTargetToSource && !audioError) {
     playAudio().catch((error: unknown) => reportError('Failed to play practice audio', error));
   }
   setRevealed(true);
@@ -216,7 +216,7 @@ function revealPracticeCard(
 
 function usePracticeAudioPhases({
   currentItem,
-  isEnToCz,
+  isTargetToSource,
   revealed,
   audioLoading,
   audioError,
@@ -226,11 +226,11 @@ function usePracticeAudioPhases({
   stopAudio,
 }: PracticeAudioPhasesOptions): void {
   useEffect(() => {
-    if (!currentItem?.audio || !isEnToCz || revealed || audioLoading || audioError) return;
+    if (!currentItem?.audio || !isTargetToSource || revealed || audioLoading || audioError) return;
     if (attemptedAudioItem.current === currentItem) return;
     attemptedAudioItem.current = currentItem;
     playAudio().catch((error: unknown) => reportError('Failed to play practice audio', error));
-  }, [audioError, audioLoading, attemptedAudioItem, currentItem, isEnToCz, playAudio, revealed]);
+  }, [audioError, audioLoading, attemptedAudioItem, currentItem, isTargetToSource, playAudio, revealed]);
 
   useEffect(() => {
     stopAudioOnCompletion(isCompletion, stopAudio);

@@ -78,7 +78,7 @@ describe('usePracticeCardState audio transitions', () => {
           revealed,
           setRevealed,
         });
-        renders.push({ itemId: item.item_id, english: state.english });
+    renders.push({ itemId: item.item_id, english: state.targetText });
         return state;
       },
       { initialProps: { item: failedAudioItem, revealed: true } },
@@ -96,7 +96,7 @@ describe('usePracticeCardState audio transitions', () => {
 
     await waitFor(() => expect(result.current.audioLoading).toBe(false));
 
-    expect(result.current.english).toBe('\u00A0');
+    expect(result.current.targetText).toBe('\u00A0');
   });
 });
 
@@ -104,26 +104,27 @@ function createItem(itemId: number, audio: string, english: string): UserItemLoc
   return {
     user_id: 'u1',
     item_id: itemId,
+    language_id: 1,
     czech: 'ahoj',
     czech_description: null,
-    english,
+    target_text: english,
     pronunciation: '',
     audio,
     is_vocabulary: 1,
     sort_order: itemId,
     curriculum_sort_path: [1, 1, itemId],
     note_id: null,
-    progress_cz_to_en: 0,
-    progress_en_to_cz: 0,
-    is_cz_to_en_enabled: true,
-    is_en_to_cz_enabled: true,
+    progress_source_to_target: 0,
+    progress_target_to_source: 0,
+    is_source_to_target_enabled: true,
+    is_target_to_source_enabled: true,
     started_at: '2026-01-01',
     updated_at: '2026-01-01',
     deleted_at: '9999-01-01',
-    next_at_cz_to_en: '2026-01-01',
-    mastered_at_cz_to_en: '9999-01-01',
-    next_at_en_to_cz: '9999-01-01',
-    mastered_at_en_to_cz: '9999-01-01',
+    next_at_source_to_target: '2026-01-01',
+    mastered_at_source_to_target: '9999-01-01',
+    next_at_target_to_source: '9999-01-01',
+    mastered_at_target_to_source: '9999-01-01',
     lesson_id: 1,
   };
 }

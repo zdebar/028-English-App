@@ -1,5 +1,6 @@
 import type { DataPackageRequest, DataPackageValue } from './data-types';
 import { useDataPackage } from './data-store';
+import { useLanguageStore } from '@/features/languages/use-language-store';
 
 export type CurrentUserDataPackageResult<Value> = Readonly<{
   data: Value | undefined;
@@ -14,13 +15,16 @@ export function useCurrentUserDataPackage<Request extends DataPackageRequest>(
   request: Request,
 ): CurrentUserDataPackageResult<DataPackageValue<Request>> {
   const packageState = useDataPackage(request);
-  const isCurrentUser = Boolean(userId) && packageState.userId === userId;
-  const ready = isCurrentUser && packageState.status === 'ready';
+  const activeLanguageId = useLanguageStore((state) => state.userId === userId ? state.activeLanguageId : null);
+  const isCurrentScope = Boolean(userId) &&
+    packageState.userId === userId &&
+    packageState.languageId === activeLanguageId;
+  const ready = isCurrentScope && packageState.status === 'ready';
 
   return {
     data: ready ? packageState.data : undefined,
     ready,
-    loading: Boolean(userId) && (!isCurrentUser || packageState.status === 'loading'),
-    error: isCurrentUser && packageState.status === 'error' ? packageState.error : null,
+    loading: Boolean(userId) && (!isCurrentScope || packageState.status === 'loading'),
+    error: isCurrentScope && packageState.status === 'error' ? packageState.error : null,
   };
 }

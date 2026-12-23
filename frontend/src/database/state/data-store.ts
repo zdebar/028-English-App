@@ -3,6 +3,7 @@ import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import config from '@/config/config';
 import { db } from '@/database/models/db';
+import { getActiveLanguageScope } from '@/features/languages/active-language-scope';
 import type {
   AppDataChanges,
   AppDataSnapshot,
@@ -31,6 +32,7 @@ type DataChangeMessage = Readonly<{
 const EMPTY_STATE: DataManagerState = {
   ...EMPTY_APP_DATA,
   userId: null,
+  languageId: null,
   status: 'idle',
   error: null,
   nowIso: new Date().toISOString(),
@@ -44,7 +46,7 @@ const channelName = 'english-app-data-changes';
 const sourceId = createSourceId();
 const pendingChanges = new Map<string, AppDataChanges[]>();
 let loadVersion = 0;
-let currentLoad: { userId: string; promise: Promise<void> } | null = null;
+let currentLoad: { userId: string; languageId: number | null; promise: Promise<void> } | null = null;
 let channel: BroadcastChannel | null = null;
 let clockTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -52,7 +54,10 @@ const dataManagerStore = createStore<DataManagerState>(() => EMPTY_STATE);
 
 // -- Account lifecycle and local snapshot --
 /** Loads the active user's local dataset once and starts cross-tab change delivery. */
-export function initializeDataManager(userId: string | null): Promise<void> {
+export function initializeDataManager(
+  userId: string | null,
+  languageId: number | null = userId ? getActiveLanguageScope(userId) : null,
+): Promise<void> {
   ensureChangeChannel();
 
   if (!userId) {
@@ -61,16 +66,17 @@ export function initializeDataManager(userId: string | null): Promise<void> {
   }
 
   const currentState = dataManagerStore.getState();
-  if (currentState.userId === userId && currentState.status === 'ready') {
+  if (currentState.userId === userId && currentState.languageId === languageId && currentState.status === 'ready') {
     return Promise.resolve();
   }
-  if (currentLoad?.userId === userId) return currentLoad.promise;
+  if (currentLoad?.userId === userId && currentLoad.languageId === languageId) return currentLoad.promise;
 
   const version = ++loadVersion;
   const clock = getClock();
   dataManagerStore.setState({
     ...EMPTY_APP_DATA,
     userId,
+    languageId,
     status: 'loading',
     error: null,
     ...clock,
@@ -79,12 +85,13 @@ export function initializeDataManager(userId: string | null): Promise<void> {
     dataPackages: {},
   });
 
-  const promise = loadSnapshot(userId)
+  const promise = loadSnapshot(userId, languageId)
     .then((snapshot) => {
       if (version !== loadVersion) return;
       dataManagerStore.setState({
         ...snapshot,
         userId,
+        languageId,
         status: 'ready',
         error: null,
         ...getDerivedData(snapshot, userId),
@@ -99,6 +106,7 @@ export function initializeDataManager(userId: string | null): Promise<void> {
       dataManagerStore.setState({
         ...EMPTY_APP_DATA,
         userId,
+        languageId,
         status: 'error',
         error,
         ...getClock(),
@@ -112,13 +120,16 @@ export function initializeDataManager(userId: string | null): Promise<void> {
       if (currentLoad?.promise === promise) currentLoad = null;
     });
 
-  currentLoad = { userId, promise };
+  currentLoad = { userId, languageId, promise };
   return promise;
 }
 
 /** Waits for the active user's initial IndexedDB snapshot to be available. */
-export function ensureDataManagerReady(userId: string): Promise<void> {
-  return initializeDataManager(userId);
+export function ensureDataManagerReady(
+  userId: string,
+  languageId: number | null = getActiveLanguageScope(userId),
+): Promise<void> {
+  return initializeDataManager(userId, languageId);
 }
 
 // -- Typed page-package cache --
@@ -135,7 +146,11 @@ export async function ensureDataPackage<Request extends DataPackageRequest>(
 }
 
 async function getReadyDataManagerState(userId: string): Promise<DataManagerState> {
-  await ensureDataManagerReady(userId);
+  const currentState = dataManagerStore.getState();
+  const languageId = currentState.userId === userId
+    ? currentState.languageId
+    : getActiveLanguageScope(userId);
+  await ensureDataManagerReady(userId, languageId);
   const state = dataManagerStore.getState();
   if (state.userId !== userId || state.status !== 'ready') {
     throw state.error ?? new Error('Application data is not ready for the active user.');
@@ -194,6 +209,7 @@ export type DataPackageResult<Value> = Readonly<{
   data: Value | undefined;
   error: Error | null;
   userId: string | null;
+  languageId: number | null;
 }>;
 
 /** Subscribes a page to the current user's cached package and its future updates. */
@@ -205,21 +221,22 @@ export function useDataPackage<Request extends DataPackageRequest>(
     dataManagerStore,
     useShallow((state): DataPackageResult<DataPackageValue<Request>> => {
       if (state.status === 'error') {
-        return { status: 'error', data: undefined, error: state.error, userId: state.userId };
+        return { status: 'error', data: undefined, error: state.error, userId: state.userId, languageId: state.languageId };
       }
       if (state.status !== 'ready' || !state.userId) {
-        return { status: 'loading', data: undefined, error: null, userId: state.userId };
+        return { status: 'loading', data: undefined, error: null, userId: state.userId, languageId: state.languageId };
       }
       const cached = state.dataPackages[key];
-      if (!cached) return { status: 'loading', data: undefined, error: null, userId: state.userId };
+      if (!cached) return { status: 'loading', data: undefined, error: null, userId: state.userId, languageId: state.languageId };
       if (cached.error) {
-        return { status: 'error', data: undefined, error: cached.error, userId: state.userId };
+        return { status: 'error', data: undefined, error: cached.error, userId: state.userId, languageId: state.languageId };
       }
       return {
         status: 'ready',
         data: cached.data as DataPackageValue<Request>,
         error: null,
         userId: state.userId,
+        languageId: state.languageId,
       };
     }),
   );
@@ -313,19 +330,25 @@ function ensureChangeChannel(): void {
 }
 
 // -- Snapshot bootstrap and derived updates --
-async function loadSnapshot(userId: string): Promise<AppDataSnapshot> {
-  const [levels, notes, groups, groupItems, groupRelations, userItems, userLessons] =
+async function loadSnapshot(userId: string, languageId: number | null): Promise<AppDataSnapshot> {
+  const [levels, userLanguages, notes, groups, groupItems, groupRelations, userItems, userLessons] =
     await Promise.all([
       db.levels.toArray(),
-      db.notes.toArray(),
-      db.groups.toArray(),
-      db.group_items.toArray(),
-      db.group_relations.toArray(),
-      db.user_items.where('user_id').equals(userId).toArray(),
-      db.user_lessons.where('user_id').equals(userId).toArray(),
+      db.user_languages.where('user_id').equals(userId).toArray(),
+      languageId === null ? Promise.resolve([]) : db.notes.where('language_id').equals(languageId).toArray(),
+      languageId === null ? Promise.resolve([]) : db.groups.where('language_id').equals(languageId).toArray(),
+      languageId === null ? Promise.resolve([]) : db.group_items.where('language_id').equals(languageId).toArray(),
+      languageId === null ? Promise.resolve([]) : db.group_relations.where('language_id').equals(languageId).toArray(),
+      languageId === null
+        ? Promise.resolve([])
+        : db.user_items.where('[user_id+language_id]').equals([userId, languageId]).toArray(),
+      languageId === null
+        ? Promise.resolve([])
+        : db.user_lessons.where('[user_id+language_id]').equals([userId, languageId]).toArray(),
     ]);
 
   return {
+    user_languages: userLanguages,
     levels,
     notes,
     groups,
@@ -369,30 +392,30 @@ function applyChanges(changes: AppDataChanges): void {
 }
 
 function applyChangesToSnapshot(
-  state: AppDataSnapshot,
+  state: DataManagerState,
   changes: AppDataChanges,
   userId: string,
 ): AppDataSnapshot {
+  const languageId = state.languageId;
   return {
+    user_languages: patchRows(
+      state.user_languages,
+      changes.user_languages && sourceUserChanges(changes.user_languages, userId),
+      (row) => row.language_id,
+    ),
     levels: patchRows(state.levels, changes.levels, (row) => row.id),
-    notes: patchRows(state.notes, changes.notes, (row) => row.id),
-    groups: patchRows(state.groups, changes.groups, (row) => row.id),
-    group_items: patchRows(state.group_items, changes.group_items, (row) => row.id),
-    group_relations: patchRows(state.group_relations, changes.group_relations, (row) => row.id),
+    notes: patchRows(state.notes, filterLanguageChanges(changes.notes, languageId), (row) => row.id),
+    groups: patchRows(state.groups, filterLanguageChanges(changes.groups, languageId), (row) => row.id),
+    group_items: patchRows(state.group_items, filterLanguageChanges(changes.group_items, languageId), (row) => row.id),
+    group_relations: patchRows(state.group_relations, filterLanguageChanges(changes.group_relations, languageId), (row) => row.id),
     user_items: patchRows(
       state.user_items,
-      changes.user_items && {
-        ...changes.user_items,
-        upserted: changes.user_items.upserted?.filter((row) => row.user_id === userId),
-      },
+      filterUserLanguageChanges(changes.user_items, userId, languageId),
       (row) => row.item_id,
     ),
     user_lessons: patchRows(
       state.user_lessons,
-      changes.user_lessons && {
-        ...changes.user_lessons,
-        upserted: changes.user_lessons.upserted?.filter((row) => row.user_id === userId),
-      },
+      filterUserLanguageChanges(changes.user_lessons, userId, languageId),
       getUserLessonKey,
     ),
   };
@@ -512,6 +535,7 @@ function patchRows<Row, Key>(
 
 function mergeChanges(left: AppDataChanges, right: AppDataChanges): AppDataChanges {
   return {
+    user_languages: mergeTableChanges(left.user_languages, right.user_languages, (row) => row.language_id),
     levels: mergeTableChanges(left.levels, right.levels, (row) => row.id),
     notes: mergeTableChanges(left.notes, right.notes, (row) => row.id),
     groups: mergeTableChanges(left.groups, right.groups, (row) => row.id),
@@ -520,6 +544,33 @@ function mergeChanges(left: AppDataChanges, right: AppDataChanges): AppDataChang
     user_items: mergeTableChanges(left.user_items, right.user_items, (row) => row.item_id),
     user_lessons: mergeTableChanges(left.user_lessons, right.user_lessons, getUserLessonKey),
   };
+}
+
+function filterLanguageChanges<Row extends { language_id: number }>(
+  changes: { upserted?: readonly Row[]; deleted?: readonly unknown[] } | undefined,
+  languageId: number | null,
+) {
+  if (!changes || languageId === null) return undefined;
+  return { ...changes, upserted: changes.upserted?.filter((row) => row.language_id === languageId) };
+}
+
+function filterUserLanguageChanges<Row extends { user_id: string; language_id: number }>(
+  changes: { upserted?: readonly Row[]; deleted?: readonly unknown[] } | undefined,
+  userId: string,
+  languageId: number | null,
+) {
+  if (!changes || languageId === null) return undefined;
+  return {
+    ...changes,
+    upserted: changes.upserted?.filter((row) => row.user_id === userId && row.language_id === languageId),
+  };
+}
+
+function sourceUserChanges<Row extends { user_id: string }>(
+  changes: { upserted?: readonly Row[]; deleted?: readonly unknown[] },
+  userId: string,
+) {
+  return { ...changes, upserted: changes.upserted?.filter((row) => row.user_id === userId) };
 }
 
 function mergeTableChanges<Row, Key>(

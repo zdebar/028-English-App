@@ -17,6 +17,4 @@ export const ACCOUNT_TEXTS = {
 
   // Generic Restart Progress
   restartProgress: 'restartovat pokrok',
-  restartProgressCzToEn: 'reset postupu cz to en',
-  restartProgressEnToCz: 'reset postupu en to cz',
 } as const;

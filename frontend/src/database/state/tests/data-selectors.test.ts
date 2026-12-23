@@ -44,8 +44,8 @@ describe('central data selectors', () => {
         createUserLesson({ id: 2, deleted_at: '2026-01-01T00:00:00.000Z' }),
       ],
       user_items: [
-        createItem({ item_id: 1, is_vocabulary: 1, next_at_cz_to_en: NULL_DATE, progress_cz_to_en: 0 }),
-        createItem({ item_id: 2, is_vocabulary: 0, next_at_cz_to_en: '2026-01-01T00:00:00.000Z' }),
+        createItem({ item_id: 1, is_vocabulary: 1, next_at_source_to_target: NULL_DATE, progress_source_to_target: 0 }),
+        createItem({ item_id: 2, is_vocabulary: 0, next_at_source_to_target: '2026-01-01T00:00:00.000Z' }),
         createItem({ item_id: 3, deleted_at: '2026-01-01T00:00:00.000Z' }),
         createItem({ item_id: 4, user_id: 'u2' }),
         createItem({ item_id: 5, lesson_id: 2 }),
@@ -54,14 +54,14 @@ describe('central data selectors', () => {
 
     const arrays = selectReviewArrays(snapshot, 'u1');
     expect(arrays.vocabulary.map(({ item_id, review_direction }) => [item_id, review_direction])).toEqual([
-      [1, 'cz_to_en'],
-      [1, 'en_to_cz'],
+      [1, 'source_to_target'],
+      [1, 'target_to_source'],
     ]);
     expect(arrays.grammar.map(({ item_id }) => item_id)).toEqual([2, 2]);
 
-    const deck = selectReviewDeck({ ...snapshot, reviewArrays: arrays }, 'u1', 'vocabulary', 'cz_to_en', '2026-01-02T00:00:00.000Z');
+    const deck = selectReviewDeck({ ...snapshot, reviewArrays: arrays }, 'u1', 'vocabulary', 'source_to_target', '2026-01-02T00:00:00.000Z');
     expect(deck.entries.map(({ item }) => item.item_id)).toEqual([1]);
-    expect(deck.reviewDirection).toBe('cz_to_en');
+    expect(deck.reviewDirection).toBe('source_to_target');
   });
 
   it('prepares the next initial lesson and resolves its note from the snapshot', () => {
@@ -73,7 +73,7 @@ describe('central data selectors', () => {
     });
     const snapshot = createSnapshot({
       user_lessons: [lesson],
-      notes: [{ id: 8, name: 'Note', note: 'Content', deleted_at: null, sort_order: 1 }],
+      notes: [{ id: 8, language_id: 1, name: 'Note', note: 'Content', deleted_at: null, sort_order: 1, updated_at: '2026-01-01' }],
       user_items: [createItem({ started_at: NULL_DATE, note_id: 8 })],
     });
 
@@ -90,6 +90,7 @@ function createSnapshot(overrides: Partial<AppDataSnapshot> = {}): AppDataSnapsh
 function createGroup(overrides: Partial<GroupType> = {}): GroupType {
   return {
     id: 1,
+    language_id: 1,
     name: 'Group',
     note: null,
     sort_order: 1,
@@ -105,6 +106,7 @@ function createGroup(overrides: Partial<GroupType> = {}): GroupType {
 function createMembership(overrides: Partial<GroupItemType> = {}): GroupItemType {
   return {
     id: 1,
+    language_id: 1,
     group_id: 1,
     item_id: 1,
     sort_order: 1,
@@ -118,27 +120,28 @@ function createItem(overrides: Partial<UserItemLocal> = {}): UserItemLocal {
   return {
     user_id: 'u1',
     item_id: 1,
+    language_id: 1,
     czech: 'ahoj',
     czech_description: null,
-    english: 'hello',
+    target_text: 'hello',
     pronunciation: 'hello',
     audio: null,
     sort_order: 1,
     curriculum_sort_path: [1, 1, 1],
-    progress_cz_to_en: 0,
-    progress_en_to_cz: 0,
-    is_cz_to_en_enabled: true,
-    is_en_to_cz_enabled: true,
+    progress_source_to_target: 0,
+    progress_target_to_source: 0,
+    is_source_to_target_enabled: true,
+    is_target_to_source_enabled: true,
     note_id: null,
     lesson_id: 1,
     updated_at: '2026-01-01T00:00:00.000Z',
     is_vocabulary: 1,
     started_at: '2026-01-01T00:00:00.000Z',
     deleted_at: NULL_DATE,
-    next_at_cz_to_en: NULL_DATE,
-    mastered_at_cz_to_en: NULL_DATE,
-    next_at_en_to_cz: NULL_DATE,
-    mastered_at_en_to_cz: NULL_DATE,
+    next_at_source_to_target: NULL_DATE,
+    mastered_at_source_to_target: NULL_DATE,
+    next_at_target_to_source: NULL_DATE,
+    mastered_at_target_to_source: NULL_DATE,
     ...overrides,
   };
 }
@@ -147,6 +150,7 @@ function createUserLesson(overrides: Partial<UserLessonType> = {}): UserLessonTy
   return {
     user_id: 'u1',
     id: 1,
+    language_id: 1,
     name: 'Lesson',
     note: null,
     level_id: 1,

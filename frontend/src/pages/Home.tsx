@@ -13,6 +13,8 @@ import ConvertAnonymousUserButton from '@/features/auth/ConvertAnonymousUserButt
 import SimulateDataButton from '@/features/synchronization/SimulateDataButton';
 import PracticeButton from '@/features/practice/PracticeButton';
 import HelpButton from '@/features/help/HelpButton';
+import LanguageSelector from '@/features/languages/LanguageSelector';
+import { useLanguageStore } from '@/features/languages/use-language-store';
 
 const HOME_TEXT_ACTION_CLASS_NAME =
   'color-info font-headings text-center text-lg decoration-current underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2';
@@ -27,6 +29,7 @@ export default function Home(): JSX.Element {
   const isAnonymousUser = useAuthStore((state) => state.isAnonymousUser);
   const authLoading = useAuthStore((state) => state.loading);
   const isSyncError = useSyncStore((state) => state.isSyncError);
+  const activeLanguageId = useLanguageStore((state) => state.userId === userId ? state.activeLanguageId : null);
 
   if (authLoading) {
     return (
@@ -52,8 +55,13 @@ export default function Home(): JSX.Element {
               <SimulateDataButton />
             </div>
           )}
-          <PracticeButton />
-          <div className="relative">
+          <LanguageSelector />
+          {activeLanguageId === null ? (
+            <p className="px-4 text-center">{TEXTS.noActiveLanguage}</p>
+          ) : (
+            <>
+              <PracticeButton />
+              <div className="relative">
             <p
               className={`text-error-light dark:text-error-dark px-4 py-2 text-center text-sm ${isSyncError ? 'visible' : 'hidden'}`}
             >
@@ -71,7 +79,9 @@ export default function Home(): JSX.Element {
                 <HelpButton />
               </div>
             </div>
-          </div>
+              </div>
+            </>
+          )}
         </div>
       ) : (
         <div className="card-width w-full landscape:pt-8">

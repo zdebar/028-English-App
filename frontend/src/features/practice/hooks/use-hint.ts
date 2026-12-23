@@ -10,26 +10,26 @@ export const NBSP = '\u00A0';
  *
  * @returns Object containing:
  *   - `plusHint` - Callback to increment hint index
- *   - `englishHinted` - Current hint count for english (0 to lengthFirst)
+ *   - `targetHinted` - Current hint count for the selected target language
  *   - `czechHinted` - Current hint count for czech (0 to lengthSecond)
  *   - `index` - Current absolute hint index
  *   - `reset` - Callback to reset hint index to 0
  *
  * Usage:
- *  - `from czech to english` - reveal english (with hintFirst)
- *  - `from english to czech` - reveal english (with hintFirst), then czech (with hintSecond)
+ *  - `from Czech to target language` - reveal target text with hints
+ *  - `from target language to Czech` - reveal target text, then Czech
  */
-export function useHint(czech: string = '', english: string = '') {
+export function useHint(czech: string = '', targetText: string = '') {
   const [index, setIndex] = useState(0);
 
   const plusHint = useCallback(() => {
     setIndex((prev) => prev + 1);
   }, []);
 
-  const englishRevealedLength = Math.min(index, english.length);
-  const czechRevealedLength = Math.min(Math.max(index - english.length, 0), czech.length);
+  const targetRevealedLength = Math.min(index, targetText.length);
+  const czechRevealedLength = Math.min(Math.max(index - targetText.length, 0), czech.length);
 
-  const englishHinted = english.slice(0, englishRevealedLength) || NBSP;
+  const targetHinted = targetText.slice(0, targetRevealedLength) || NBSP;
   const czechHinted = czech.slice(0, czechRevealedLength) || NBSP;
 
   const resetHint = useCallback(() => {
@@ -38,7 +38,7 @@ export function useHint(czech: string = '', english: string = '') {
 
   return {
     plusHint,
-    englishHinted,
+    targetHinted,
     czechHinted,
     index,
     resetHint,

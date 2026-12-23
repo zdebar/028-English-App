@@ -145,13 +145,13 @@ vi.mock('@/features/grammar/GrammarDetailCard', () => ({
       <div>{grammar.name}</div>
       <button
         data-testid="grammar-reset-cz"
-        onClick={() => onReset?.(grammar.chunks[0].id, 'cz_to_en')}
+        onClick={() => onReset?.(grammar.chunks[0].id, 'source_to_target')}
       >
         Czech to English
       </button>
       <button
         data-testid="grammar-reset-en"
-        onClick={() => onReset?.(grammar.chunks[0].id, 'en_to_cz')}
+        onClick={() => onReset?.(grammar.chunks[0].id, 'target_to_source')}
       >
         English to Czech
       </button>
@@ -190,9 +190,9 @@ describe('GrammarOverview', () => {
     openReportedSpeechReset();
 
     await waitFor(() => {
-      expect(mocks.resetItemsByGrammarGroupId).toHaveBeenCalledWith('u1', 9, 'cz_to_en');
+      expect(mocks.resetItemsByGrammarGroupId).toHaveBeenCalledWith('u1', 9, 'source_to_target');
       expect(mocks.reportInfo).toHaveBeenCalledWith(
-        'Grammar 9 cz_to_en reset completed: 4 items reset.',
+        'Grammar 9 source_to_target reset completed: 4 items reset.',
       );
       expect(mocks.showToast).toHaveBeenCalledWith('Reset success', 'success');
     });
@@ -207,7 +207,7 @@ describe('GrammarOverview', () => {
     openReportedSpeechReset();
 
     await waitFor(() => {
-      expect(mocks.resetItemsByGrammarGroupId).toHaveBeenCalledWith('u1', 9, 'cz_to_en');
+      expect(mocks.resetItemsByGrammarGroupId).toHaveBeenCalledWith('u1', 9, 'source_to_target');
       expect(mocks.showToast).toHaveBeenCalledWith('Reset error', 'error');
       expect(mocks.reportError).toHaveBeenCalledWith('Failed to reset grammar progress', error);
     });

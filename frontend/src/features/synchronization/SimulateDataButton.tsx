@@ -9,25 +9,28 @@ import { useAuthStore } from '../auth/use-auth-store';
 import { useLocalStorageSync } from '@/hooks/use-local-storage-sync';
 import { useSyncStore } from '@/features/synchronization/use-sync-store';
 import { Modal } from '@/features/modal/Modal';
+import { useLanguageStore } from '@/features/languages/use-language-store';
 
 export default function SimulateDataButton(): JSX.Element | null {
   const showToast = useToastStore((s) => s.showToast);
   const [isLoading, setIsLoading] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const userId = useAuthStore((state) => state.userId);
+  const activeLanguageId = useLanguageStore((state) => state.userId === userId ? state.activeLanguageId : null);
   const authLoading = useAuthStore((state) => state.loading);
   const isSynchronizing = useSyncStore((state) => state.isSynchronizing);
   const isSynchronized = useSyncStore((state) => state.isSynchronized);
   const storageKey = userId ? `simulate-data-v2-${userId}` : 'simulate-data-v2-guest';
   const [hasSimulatedData, setHasSimulatedData] = useLocalStorageSync<boolean>(storageKey, false);
-  const isDisabled = authLoading || isSynchronizing || !isSynchronized || hasSimulatedData;
+  const isDisabled = authLoading || isSynchronizing || !isSynchronized || hasSimulatedData || activeLanguageId === null;
 
   const simulateData = useCallback(async () => {
     if (isLoading || isDisabled || !userId) return;
     setIsLoading(true);
 
     try {
-      await simulateUserProgress(userId);
+      if (activeLanguageId === null) return;
+      await simulateUserProgress(userId, activeLanguageId);
       setHasSimulatedData(true);
       showToast(TEXTS.simulateDataSuccessToast, 'success');
     } catch (err) {
@@ -36,7 +39,7 @@ export default function SimulateDataButton(): JSX.Element | null {
     } finally {
       setIsLoading(false);
     }
-  }, [isDisabled, isLoading, setHasSimulatedData, showToast, userId]);
+  }, [activeLanguageId, isDisabled, isLoading, setHasSimulatedData, showToast, userId]);
 
   if (!userId || hasSimulatedData) return null;
 

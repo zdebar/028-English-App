@@ -27,26 +27,26 @@ describe('level overview aggregation', () => {
       {
         item_id: 100,
         lesson_id: 10,
-        progress_cz_to_en: 2,
+        progress_source_to_target: 2,
         started_at: '2026-07-27T08:00:00.000Z',
         deleted_at: '9999-12-31T23:59:59+00:00',
-        mastered_at_cz_to_en: '2026-07-27T09:00:00.000Z',
+        mastered_at_source_to_target: '2026-07-27T09:00:00.000Z',
       },
       {
         item_id: 101,
         lesson_id: 10,
-        progress_cz_to_en: 0,
+        progress_source_to_target: 0,
         started_at: '9999-12-31T23:59:59+00:00',
         deleted_at: '9999-12-31T23:59:59+00:00',
-        mastered_at_cz_to_en: '9999-12-31T23:59:59+00:00',
+        mastered_at_source_to_target: '9999-12-31T23:59:59+00:00',
       },
       {
         item_id: 102,
         lesson_id: 10,
-        progress_cz_to_en: 0,
+        progress_source_to_target: 0,
         started_at: '9999-12-31T23:59:59+00:00',
         deleted_at: '9999-12-31T23:59:59+00:00',
-        mastered_at_cz_to_en: '2026-07-27T09:00:00.000Z',
+        mastered_at_source_to_target: '2026-07-27T09:00:00.000Z',
       },
     ] as UserItemLocal[];
 

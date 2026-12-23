@@ -1,5 +1,6 @@
 CREATE OR REPLACE FUNCTION public.upsert_user_items(
-  p_user_items JSONB
+  p_user_items JSONB,
+  p_language_id INTEGER
 )
 RETURNS VOID
 LANGUAGE plpgsql
@@ -10,14 +11,14 @@ DECLARE
   v_entry JSONB;
   v_user_id UUID;
   v_item_id INT;
-  v_progress_cz_to_en INT;
-  v_progress_en_to_cz INT;
+  v_progress_source_to_target INT;
+  v_progress_target_to_source INT;
   v_started_at TIMESTAMPTZ;
   v_updated_at TIMESTAMPTZ;
-  v_next_at_cz_to_en TIMESTAMPTZ;
-  v_next_at_en_to_cz TIMESTAMPTZ;
-  v_mastered_at_cz_to_en TIMESTAMPTZ;
-  v_mastered_at_en_to_cz TIMESTAMPTZ;
+  v_next_at_source_to_target TIMESTAMPTZ;
+  v_next_at_target_to_source TIMESTAMPTZ;
+  v_mastered_at_source_to_target TIMESTAMPTZ;
+  v_mastered_at_target_to_source TIMESTAMPTZ;
   v_row_count INT := 0;
   -- constants to avoid duplicated literals
   v_empty_json CONSTANT JSONB := '[]'::JSONB;
@@ -25,11 +26,11 @@ DECLARE
   v_null_text CONSTANT TEXT := 'null';
   v_key_user_id CONSTANT TEXT := private.json_key_user_id();
   v_key_item_id CONSTANT TEXT := 'item_id';
-  v_key_progress_cz_to_en CONSTANT TEXT := 'progress_cz_to_en';
+  v_key_progress_source_to_target CONSTANT TEXT := 'progress_source_to_target';
   v_key_started_at CONSTANT TEXT := 'started_at';
   v_key_updated_at CONSTANT TEXT := private.json_key_updated_at();
-  v_key_next_at_cz_to_en CONSTANT TEXT := 'next_at_cz_to_en';
-  v_key_mastered_at_cz_to_en CONSTANT TEXT := 'mastered_at_cz_to_en';
+  v_key_next_at_source_to_target CONSTANT TEXT := 'next_at_source_to_target';
+  v_key_mastered_at_source_to_target CONSTANT TEXT := 'mastered_at_source_to_target';
   v_total_count INT := 0;
   v_upserted_count INT := 0;
   v_skipped_count INT := 0;
@@ -63,49 +64,57 @@ BEGIN
       CONTINUE;
     END IF;
 
-    v_progress_cz_to_en := GREATEST((v_entry->>v_key_progress_cz_to_en)::INT, 0);
-    v_progress_en_to_cz := GREATEST((v_entry->>'progress_en_to_cz')::INT, 0);
+    PERFORM 1
+    FROM public.items i
+    JOIN public.lessons lesson ON lesson.id = i.lesson_id
+    WHERE i.id = v_item_id AND lesson.language_id = p_language_id;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'User item payload contains an item from another language';
+    END IF;
+
+    v_progress_source_to_target := GREATEST((v_entry->>v_key_progress_source_to_target)::INT, 0);
+    v_progress_target_to_source := GREATEST((v_entry->>'progress_target_to_source')::INT, 0);
     v_started_at := NULLIF(v_entry->>v_key_started_at, v_null_text)::TIMESTAMPTZ;
     v_updated_at := (v_entry->>v_key_updated_at)::TIMESTAMPTZ;
-    v_next_at_cz_to_en := NULLIF(v_entry->>v_key_next_at_cz_to_en, v_null_text)::TIMESTAMPTZ;
-    v_next_at_en_to_cz := NULLIF(v_entry->>'next_at_en_to_cz', v_null_text)::TIMESTAMPTZ;
-    v_mastered_at_cz_to_en := NULLIF(v_entry->>v_key_mastered_at_cz_to_en, v_null_text)::TIMESTAMPTZ;
-    v_mastered_at_en_to_cz := NULLIF(v_entry->>'mastered_at_en_to_cz', v_null_text)::TIMESTAMPTZ;
+    v_next_at_source_to_target := NULLIF(v_entry->>v_key_next_at_source_to_target, v_null_text)::TIMESTAMPTZ;
+    v_next_at_target_to_source := NULLIF(v_entry->>'next_at_target_to_source', v_null_text)::TIMESTAMPTZ;
+    v_mastered_at_source_to_target := NULLIF(v_entry->>v_key_mastered_at_source_to_target, v_null_text)::TIMESTAMPTZ;
+    v_mastered_at_target_to_source := NULLIF(v_entry->>'mastered_at_target_to_source', v_null_text)::TIMESTAMPTZ;
 
     INSERT INTO public.user_items (
       user_id,
       item_id,
-      progress_cz_to_en,
-      progress_en_to_cz,
+      progress_source_to_target,
+      progress_target_to_source,
       started_at,
       updated_at,
-      next_at_cz_to_en,
-      next_at_en_to_cz,
-      mastered_at_cz_to_en,
-      mastered_at_en_to_cz
+      next_at_source_to_target,
+      next_at_target_to_source,
+      mastered_at_source_to_target,
+      mastered_at_target_to_source
     )
     VALUES (
       v_user_id,
       v_item_id,
-      v_progress_cz_to_en,
-      v_progress_en_to_cz,
+      v_progress_source_to_target,
+      v_progress_target_to_source,
       v_started_at,
       v_updated_at,
-      v_next_at_cz_to_en,
-      v_next_at_en_to_cz,
-      v_mastered_at_cz_to_en,
-      v_mastered_at_en_to_cz
+      v_next_at_source_to_target,
+      v_next_at_target_to_source,
+      v_mastered_at_source_to_target,
+      v_mastered_at_target_to_source
     )
     ON CONFLICT (user_id, item_id)
     DO UPDATE SET
-      progress_cz_to_en = EXCLUDED.progress_cz_to_en,
-      progress_en_to_cz = EXCLUDED.progress_en_to_cz,
+      progress_source_to_target = EXCLUDED.progress_source_to_target,
+      progress_target_to_source = EXCLUDED.progress_target_to_source,
       started_at = EXCLUDED.started_at,
       updated_at = EXCLUDED.updated_at,
-      next_at_cz_to_en = EXCLUDED.next_at_cz_to_en,
-      next_at_en_to_cz = EXCLUDED.next_at_en_to_cz,
-      mastered_at_cz_to_en = EXCLUDED.mastered_at_cz_to_en,
-      mastered_at_en_to_cz = EXCLUDED.mastered_at_en_to_cz
+      next_at_source_to_target = EXCLUDED.next_at_source_to_target,
+      next_at_target_to_source = EXCLUDED.next_at_target_to_source,
+      mastered_at_source_to_target = EXCLUDED.mastered_at_source_to_target,
+      mastered_at_target_to_source = EXCLUDED.mastered_at_target_to_source
     WHERE EXCLUDED.updated_at > public.user_items.updated_at;
 
     GET DIAGNOSTICS v_row_count = ROW_COUNT;
@@ -120,5 +129,5 @@ BEGIN
 END;
 $$;
 
-REVOKE EXECUTE ON FUNCTION public.upsert_user_items(JSONB) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.upsert_user_items(JSONB) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.upsert_user_items(JSONB, INTEGER) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.upsert_user_items(JSONB, INTEGER) TO authenticated;

@@ -3,9 +3,13 @@ import { reportError } from '@/features/logging/logging-handler';
 import { ensureDataPackage, initializeDataManager } from './data-store';
 
 /** Initializes the central data manager whenever the authenticated account changes. */
-export function useDataManagerLifecycle(userId: string | null, prepareHomePackage = false): void {
+export function useDataManagerLifecycle(
+  userId: string | null,
+  prepareHomePackage = false,
+  languageId: number | null = null,
+): void {
   useEffect(() => {
-    void initializeDataManager(userId)
+    void initializeDataManager(userId, languageId)
       .then(() => {
         if (userId && prepareHomePackage) return ensureDataPackage(userId, { kind: 'home' });
         return undefined;
@@ -13,5 +17,5 @@ export function useDataManagerLifecycle(userId: string | null, prepareHomePackag
       .catch((error: unknown) => {
         reportError('Failed to initialize local application data', error);
       });
-  }, [prepareHomePackage, userId]);
+  }, [languageId, prepareHomePackage, userId]);
 }

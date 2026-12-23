@@ -283,21 +283,21 @@ INSERT INTO "public"."levels" ("id", "name", "note", "sort_order", "updated_at",
 -- Data for Name: lessons; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-INSERT INTO "public"."lessons" ("id", "name", "note", "level_id", "sort_order", "updated_at", "deleted_at") VALUES
-	(3, 'Být', NULL, 1, 3, '2026-08-04 07:39:13.020992+00', NULL),
-	(4, 'Být - zápor', NULL, 1, 4, '2026-08-04 07:39:51.775471+00', NULL),
-	(1, 'Základní slovní zásoba - 1', NULL, 1, 1, '2026-08-04 07:40:03.10179+00', NULL),
-	(2, 'Základní slovní zásoba - 2', NULL, 1, 2, '2026-08-04 07:40:06.857157+00', NULL),
-	(5, 'Být - otázky zjišťovací', NULL, 1, 5, '2026-08-05 09:14:15.652031+00', NULL),
-	(6, 'Být - otázky tázací', NULL, 1, 6, '2026-08-05 09:14:32.373207+00', NULL),
-	(11, 'Časy a datumy', NULL, 1, 11, '2026-08-06 09:06:53.935701+00', NULL),
-	(12, 'Předložky času -  in, on, at', NULL, 1, 12, '2026-08-06 09:07:20.659073+00', NULL),
-	(13, 'Předložky místa - in, on, at', NULL, 1, 13, '2026-08-06 09:08:03.937649+00', NULL),
-	(14, 'Přítomný čas prostý', NULL, 1, 14, '2026-08-06 09:08:34.408035+00', NULL),
-	(10, 'Čísla', NULL, 1, 10, '2026-08-06 09:08:39.793539+00', NULL),
-	(9, 'Členy', NULL, 1, 9, '2026-08-06 09:08:46.936687+00', NULL),
-	(8, 'Přivlastňování', NULL, 1, 8, '2026-08-06 09:08:50.786038+00', NULL),
-	(7, 'Množné číslo', NULL, 1, 7, '2026-08-06 09:08:56.250964+00', NULL);
+INSERT INTO "public"."lessons" ("id", "language_id", "name", "note", "level_id", "sort_order", "updated_at", "deleted_at") VALUES
+	(3, (SELECT language_id FROM public.languages WHERE language_code = 'en'), 'Být', NULL, 1, 3, '2026-08-04 07:39:13.020992+00', NULL),
+	(4, (SELECT language_id FROM public.languages WHERE language_code = 'en'), 'Být - zápor', NULL, 1, 4, '2026-08-04 07:39:51.775471+00', NULL),
+	(1, (SELECT language_id FROM public.languages WHERE language_code = 'en'), 'Základní slovní zásoba - 1', NULL, 1, 1, '2026-08-04 07:40:03.10179+00', NULL),
+	(2, (SELECT language_id FROM public.languages WHERE language_code = 'en'), 'Základní slovní zásoba - 2', NULL, 1, 2, '2026-08-04 07:40:06.857157+00', NULL),
+	(5, (SELECT language_id FROM public.languages WHERE language_code = 'en'), 'Být - otázky zjišťovací', NULL, 1, 5, '2026-08-05 09:14:15.652031+00', NULL),
+	(6, (SELECT language_id FROM public.languages WHERE language_code = 'en'), 'Být - otázky tázací', NULL, 1, 6, '2026-08-05 09:14:32.373207+00', NULL),
+	(11, (SELECT language_id FROM public.languages WHERE language_code = 'en'), 'Časy a datumy', NULL, 1, 11, '2026-08-06 09:06:53.935701+00', NULL),
+	(12, (SELECT language_id FROM public.languages WHERE language_code = 'en'), 'Předložky času -  in, on, at', NULL, 1, 12, '2026-08-06 09:07:20.659073+00', NULL),
+	(13, (SELECT language_id FROM public.languages WHERE language_code = 'en'), 'Předložky místa - in, on, at', NULL, 1, 13, '2026-08-06 09:08:03.937649+00', NULL),
+	(14, (SELECT language_id FROM public.languages WHERE language_code = 'en'), 'Přítomný čas prostý', NULL, 1, 14, '2026-08-06 09:08:34.408035+00', NULL),
+	(10, (SELECT language_id FROM public.languages WHERE language_code = 'en'), 'Čísla', NULL, 1, 10, '2026-08-06 09:08:39.793539+00', NULL),
+	(9, (SELECT language_id FROM public.languages WHERE language_code = 'en'), 'Členy', NULL, 1, 9, '2026-08-06 09:08:46.936687+00', NULL),
+	(8, (SELECT language_id FROM public.languages WHERE language_code = 'en'), 'Přivlastňování', NULL, 1, 8, '2026-08-06 09:08:50.786038+00', NULL),
+	(7, (SELECT language_id FROM public.languages WHERE language_code = 'en'), 'Množné číslo', NULL, 1, 7, '2026-08-06 09:08:56.250964+00', NULL);
 
 
 INSERT INTO "seed_legacy"."topics" ("id", "name", "note", "sort_order", "updated_at", "deleted_at") VALUES
@@ -311,11 +311,11 @@ INSERT INTO "seed_legacy"."topics" ("id", "name", "note", "sort_order", "updated
 -- Data for Name: notes; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-INSERT INTO "public"."notes" ("id", "name", "note", "sort_order", "updated_at", "deleted_at") VALUES
-	(1, 'short', 'Přídavné jméno "short" se v angličtině používá označení malé (nevysoké) postavy.', 1, '2026-08-02 12:52:28.700954+00', NULL),
-	(4, 'jazyk', 'V angličtině se se pro jazyk v puse používá výraz "tongue", pro jazyk ve smyslu řeč "language".', 4, '2026-08-02 13:00:22.591051+00', NULL),
-	(2, 'I''m cold', 'Správný překlad výrazu "I''m cold" není doslovné "Jsem studený", ale "Je mi zima". Obdobně pro ostatní osoby.', 2, '2026-08-02 13:00:58.002468+00', NULL),
-	(3, 'zájmeno "I"', 'Zájmeno "I" se v angličtině vždy píše velkým písmenem. I uprostřed věty.', 3, '2026-08-08 07:07:59.095628+00', NULL);
+INSERT INTO "public"."notes" ("id", "language_id", "name", "note", "sort_order", "updated_at", "deleted_at") VALUES
+	(1, (SELECT language_id FROM public.languages WHERE language_code = 'en'), 'short', 'Přídavné jméno "short" se v angličtině používá označení malé (nevysoké) postavy.', 1, '2026-08-02 12:52:28.700954+00', NULL),
+	(4, (SELECT language_id FROM public.languages WHERE language_code = 'en'), 'jazyk', 'V angličtině se se pro jazyk v puse používá výraz "tongue", pro jazyk ve smyslu řeč "language".', 4, '2026-08-02 13:00:22.591051+00', NULL),
+	(2, (SELECT language_id FROM public.languages WHERE language_code = 'en'), 'I''m cold', 'Správný překlad výrazu "I''m cold" není doslovné "Jsem studený", ale "Je mi zima". Obdobně pro ostatní osoby.', 2, '2026-08-02 13:00:58.002468+00', NULL),
+	(3, (SELECT language_id FROM public.languages WHERE language_code = 'en'), 'zájmeno "I"', 'Zájmeno "I" se v angličtině vždy píše velkým písmenem. I uprostřed věty.', 3, '2026-08-08 07:07:59.095628+00', NULL);
 
 
 --
@@ -704,7 +704,7 @@ INSERT INTO seed_legacy.items ("id", "czech", "english", "pronunciation", "audio
 
 
 INSERT INTO public.items (
-  id, czech, english, pronunciation, audio, note_id, sort_order, lesson_id,
+  id, czech, target_text, pronunciation, audio, note_id, sort_order, lesson_id,
   updated_at, deleted_at, is_vocabulary
 )
 SELECT
@@ -712,7 +712,7 @@ SELECT
   item.czech,
   item.english,
   item.pronunciation,
-  item.audio,
+  CASE WHEN item.audio IS NULL THEN NULL ELSE 'en/' || item.audio END,
   item.note_id,
   item.sort_order,
   item.sort_order / 1000,
@@ -784,13 +784,19 @@ INSERT INTO "seed_legacy"."pronunciation_group_items" ("pronunciation_group_id",
 
 INSERT INTO "public"."users" ("id", "created_at", "updated_at") VALUES
 	('afde0966-74ea-4b04-8bc3-ee903f7e2d77', '2026-07-12 14:30:09.044811+00', '2026-07-18 08:26:58.266187+00');
+INSERT INTO public.user_languages (user_id, language_id, started_at, updated_at)
+SELECT users.id, languages.language_id, NOW(), NOW()
+FROM public.users users
+CROSS JOIN public.languages languages
+WHERE languages.language_code = 'en'
+ON CONFLICT (user_id, language_id) DO NOTHING;
 
 
 --
 -- Data for Name: user_items; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-INSERT INTO "public"."user_items" ("user_id", "item_id", "started_at", "updated_at", "progress_cz_to_en", "next_at_cz_to_en", "mastered_at_cz_to_en") VALUES
+INSERT INTO "public"."user_items" ("user_id", "item_id", "started_at", "updated_at", "progress_source_to_target", "next_at_source_to_target", "mastered_at_source_to_target") VALUES
 	('afde0966-74ea-4b04-8bc3-ee903f7e2d77', 4, '2026-08-07 11:15:05.015+00', '2026-08-07 11:38:50.999+00', 0, NULL, '2026-08-07 11:15:05.015+00'),
 	('afde0966-74ea-4b04-8bc3-ee903f7e2d77', 6, '2026-08-07 11:15:08.391+00', '2026-08-07 11:38:53.959+00', 0, NULL, '2026-08-07 11:15:08.391+00'),
 	('afde0966-74ea-4b04-8bc3-ee903f7e2d77', 1, '2026-08-07 11:15:00.687+00', '2026-08-07 11:38:55.743+00', 0, NULL, '2026-08-07 11:15:00.687+00'),

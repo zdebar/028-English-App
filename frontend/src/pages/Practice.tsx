@@ -24,6 +24,6 @@ export default function Practice(): JSX.Element {
 }
 
 function getReviewDirection(value: string | null): ReviewDirection | undefined {
-  if (value === 'cz_to_en' || value === 'en_to_cz') return value;
+  if (value === 'source_to_target' || value === 'target_to_source') return value;
   return undefined;
 }

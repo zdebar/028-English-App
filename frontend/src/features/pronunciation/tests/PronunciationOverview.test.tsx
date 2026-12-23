@@ -167,8 +167,8 @@ describe('Pronunciation overview screens', () => {
     mocks.detailData = {
       group: { id: 1, name: '/æ/ × /e/' },
       items: [
-        { item_id: 1, czech: 'muž', english: 'man', pronunciation: 'mæn', audio: 'man.opus' },
-        { item_id: 2, czech: 'muži', english: 'men', pronunciation: 'men', audio: 'men.opus' },
+        { item_id: 1, czech: 'muž', target_text: 'man', pronunciation: 'mæn', audio: 'man.opus' },
+        { item_id: 2, czech: 'muži', target_text: 'men', pronunciation: 'men', audio: 'men.opus' },
       ],
     };
 
@@ -187,9 +187,9 @@ describe('Pronunciation overview screens', () => {
     mocks.detailData = {
       group: { id: 1, name: '/æ/ × /e/' },
       items: [
-        { item_id: 1, czech: 'muž', english: 'man', pronunciation: 'mæn', audio: 'man.opus' },
-        { item_id: 2, czech: 'muži', english: 'men', pronunciation: 'men', audio: 'men.opus' },
-        { item_id: 3, czech: 'plechovka', english: 'can', pronunciation: 'kæn', audio: 'can.opus' },
+        { item_id: 1, czech: 'muž', target_text: 'man', pronunciation: 'mæn', audio: 'man.opus' },
+        { item_id: 2, czech: 'muži', target_text: 'men', pronunciation: 'men', audio: 'men.opus' },
+        { item_id: 3, czech: 'plechovka', target_text: 'can', pronunciation: 'kæn', audio: 'can.opus' },
       ],
     };
 
@@ -219,8 +219,8 @@ describe('Pronunciation overview screens', () => {
     mocks.detailData = {
       group: { id: 1, name: '/æ/ × /e/' },
       items: [
-        { item_id: 1, czech: 'muž', english: 'man', pronunciation: 'mæn', audio: null },
-        { item_id: 2, czech: 'muži', english: 'men', pronunciation: 'men', audio: 'men.opus' },
+        { item_id: 1, czech: 'muž', target_text: 'man', pronunciation: 'mæn', audio: null },
+        { item_id: 2, czech: 'muži', target_text: 'men', pronunciation: 'men', audio: 'men.opus' },
       ],
     };
 

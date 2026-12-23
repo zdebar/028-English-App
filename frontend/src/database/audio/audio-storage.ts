@@ -25,14 +25,18 @@ export async function downloadStorageObject(bucketName: string, objectPath: stri
 }
 
 /**
- * Lists zip archive metadata from the root of a Supabase storage bucket.
+ * Lists zip archive metadata from the bucket root or one language folder.
  *
  * @param bucketName Supabase storage bucket name.
  * @returns Map of zip filename to remote updated_at timestamp; non-zip files are ignored.
  * @throws SupabaseError when storage listing fails or returns no data.
  */
-export async function fetchZipArchiveMetadata(bucketName: string): Promise<Map<string, string>> {
-  const { data, error } = await supabaseInstance.storage.from(bucketName).list('');
+export async function fetchZipArchiveMetadata(
+  bucketName: string,
+  languageCode?: string,
+): Promise<Map<string, string>> {
+  const prefix = languageCode?.trim() ?? '';
+  const { data, error } = await supabaseInstance.storage.from(bucketName).list(prefix);
 
   if (error || !data) {
     throw new SupabaseError(
@@ -41,8 +45,8 @@ export async function fetchZipArchiveMetadata(bucketName: string): Promise<Map<s
     );
   }
 
-  return new Map(
-    data.filter((file) => file.updated_at && file.name.endsWith('.zip'))
-      .map((file) => [file.name, file.updated_at]),
-  );
+  const archivePrefix = prefix ? `${prefix}/` : '';
+  return new Map(data
+    .filter((file) => file.updated_at && file.name.endsWith('.zip'))
+    .map((file) => [`${archivePrefix}${file.name}`, file.updated_at]));
 }

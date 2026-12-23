@@ -1,5 +1,6 @@
 CREATE OR REPLACE FUNCTION public.upsert_fetch_user_items(
   p_user_id UUID,
+  p_language_id INTEGER,
   p_last_synced_at TIMESTAMPTZ,
   p_user_items JSONB DEFAULT '[]'::JSONB,
   p_sync_until TIMESTAMPTZ DEFAULT NULL
@@ -7,26 +8,27 @@ CREATE OR REPLACE FUNCTION public.upsert_fetch_user_items(
 RETURNS TABLE (
   item_id INTEGER,
   user_id UUID,
+  language_id INTEGER,
   czech TEXT,
   czech_description TEXT,
-  english TEXT,
+  target_text TEXT,
   pronunciation TEXT,
   audio TEXT,
   is_vocabulary BOOLEAN,
-  is_cz_to_en_enabled BOOLEAN,
-  is_en_to_cz_enabled BOOLEAN,
+  is_source_to_target_enabled BOOLEAN,
+  is_target_to_source_enabled BOOLEAN,
   sort_order INTEGER,
   curriculum_sort_path INTEGER[],
   note_id INTEGER,
-  progress_cz_to_en INTEGER,
-  progress_en_to_cz INTEGER,
+  progress_source_to_target INTEGER,
+  progress_target_to_source INTEGER,
   started_at TIMESTAMPTZ,
   updated_at TIMESTAMPTZ,
   deleted_at TIMESTAMPTZ,
-  next_at_cz_to_en TIMESTAMPTZ,
-  next_at_en_to_cz TIMESTAMPTZ,
-  mastered_at_cz_to_en TIMESTAMPTZ,
-  mastered_at_en_to_cz TIMESTAMPTZ,
+  next_at_source_to_target TIMESTAMPTZ,
+  next_at_target_to_source TIMESTAMPTZ,
+  mastered_at_source_to_target TIMESTAMPTZ,
+  mastered_at_target_to_source TIMESTAMPTZ,
   lesson_id INTEGER
 )
 LANGUAGE plpgsql
@@ -48,18 +50,18 @@ BEGIN
     ) THEN
       RAISE EXCEPTION '%', v_user_id_mismatch_message;
     END IF;
-    PERFORM public.upsert_user_items(p_user_items);
+    PERFORM public.upsert_user_items(p_user_items, p_language_id);
   END IF;
 
   RETURN QUERY
   SELECT *
-  FROM public.fetch_user_items(p_user_id, p_last_synced_at, p_sync_until);
+  FROM public.fetch_user_items(p_user_id, p_language_id, p_last_synced_at, p_sync_until);
 END;
 $$;
 
 REVOKE EXECUTE ON FUNCTION public.upsert_fetch_user_items(
-  UUID, TIMESTAMPTZ, JSONB, TIMESTAMPTZ
+  UUID, INTEGER, TIMESTAMPTZ, JSONB, TIMESTAMPTZ
 ) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.upsert_fetch_user_items(
-  UUID, TIMESTAMPTZ, JSONB, TIMESTAMPTZ
+  UUID, INTEGER, TIMESTAMPTZ, JSONB, TIMESTAMPTZ
 ) TO authenticated;

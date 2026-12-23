@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
     setVisibleCount: vi.fn(),
     searchTerm: '',
     setSearchTerm: vi.fn(),
-    displayField: 'english',
+    displayField: 'target_text',
     setDisplayField: vi.fn(),
     selectedWord: null as any,
     setSelectedWord: vi.fn(),
@@ -66,7 +66,7 @@ vi.mock('@/features/vocabulary/use-vocabulary', () => ({
         mocks.vocab.setSearchTerm(v);
       },
       displayField: mocks.vocab.displayField,
-      setDisplayField: (v: 'czech' | 'english') => mocks.vocab.setDisplayField(v),
+      setDisplayField: (v: 'czech' | 'target_text') => mocks.vocab.setDisplayField(v),
       selectedWord: mocks.vocab.selectedWord,
       setSelectedWord: (v: any) => mocks.vocab.setSelectedWord(v),
       filteredWords: mocks.vocab.filteredWords,
@@ -140,7 +140,7 @@ describe('VocabularyOverview', () => {
     mocks.vocab.error = null;
     mocks.vocab.visibleCount = 2;
     mocks.vocab.searchTerm = '';
-    mocks.vocab.displayField = 'english';
+    mocks.vocab.displayField = 'target_text';
     mocks.vocab.selectedWord = null;
     mocks.vocab.filteredWords = [];
     mocks.resetItemById.mockResolvedValue(3);
@@ -177,13 +177,13 @@ describe('VocabularyOverview', () => {
   });
 
   it('renders detail view and resets selected item', async () => {
-    mocks.vocab.selectedWord = { item_id: 3, czech: 'dům', english: 'house' } as any;
+    mocks.vocab.selectedWord = { item_id: 3, czech: 'dům', target_text: 'house' } as any;
 
     render(<VocabularyOverview />);
 
     fireEvent.click(screen.getByTestId('detail-reset'));
     await waitFor(() => {
-      expect(mocks.resetItemById).toHaveBeenCalledWith('u1', 3, expect.any(String), 'cz_to_en');
+      expect(mocks.resetItemById).toHaveBeenCalledWith('u1', 3, expect.any(String), 'source_to_target');
       expect(mocks.vocab.setSelectedWord).not.toHaveBeenCalledWith(null);
       expect(mocks.showToast).toHaveBeenCalledWith('Reset success', 'success');
       expect(mocks.reportInfo).toHaveBeenCalledWith('Vocabulary item reset completed: item 3.');

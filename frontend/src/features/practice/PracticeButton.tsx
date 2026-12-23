@@ -3,11 +3,15 @@ import { TEXTS } from '@/locales/cs';
 import { memo, type JSX } from 'react';
 import { NavigationButton } from '@/routing/data-navigation';
 import StyledButton from '@/components/UI/buttons/StyledButton';
-import ChevronRightIcon from '@/components/UI/icons/ChevronRightIcon';
 import { useAuthStore } from '@/features/auth/use-auth-store';
 import { useCurrentUserDataPackage } from '@/database/state/use-current-user-data-package';
 import type { PracticeAvailabilityData } from '@/database/state/data-types';
 import type { ReviewDirection, ReviewKind } from '@/types/practice.types';
+import { useLanguageStore } from '@/features/languages/use-language-store';
+import {
+  getReviewDirectionCodeLabel,
+  getReviewDirectionLanguageCodes,
+} from './review-directions.utils';
 
 const REVIEW_SECTION_LABEL_CLASS_NAME =
   'h-input text-light dark:text-dark flex w-full items-center justify-start px-4 text-left font-normal';
@@ -68,10 +72,14 @@ const ReviewPracticeButton = memo(function ReviewPracticeButton({
   direction,
 }: ReviewPracticeButtonProps): JSX.Element {
   const { availability, loading, error } = usePracticeStatus();
+  const targetLanguage = useLanguageStore((state) =>
+    state.languages.find((language) => language.language_id === state.activeLanguageId),
+  );
   const dueCount = selectReviewDueCount(availability, reviewKind, direction);
   const disabled = selectReviewDisabled(availability, loading, error, reviewKind, direction);
   const title = resolveButtonTitle(loading, error, disabled);
   const to = `${getPracticeRoute(reviewKind)}?direction=${direction}`;
+  const targetLanguageCode = targetLanguage?.language_code ?? 'en';
 
   return (
     <NavigationButton
@@ -79,10 +87,15 @@ const ReviewPracticeButton = memo(function ReviewPracticeButton({
       className="h-button max-h-button relative w-full min-w-0 px-2 text-sm"
       disabled={disabled}
       title={title}
-      aria-label={getReviewButtonAccessibleLabel(reviewKind, direction, dueCount)}
+      aria-label={getReviewButtonAccessibleLabel(
+        reviewKind,
+        direction,
+        dueCount,
+        targetLanguageCode,
+      )}
     >
       <ReviewCountBadge dueCount={dueCount} />
-      <ReviewDirectionLabel direction={direction} />
+      <ReviewDirectionLabel direction={direction} targetLanguageCode={targetLanguageCode} />
     </NavigationButton>
   );
 });
@@ -126,8 +139,8 @@ function ReviewPracticeSection({ reviewKind }: ReviewSectionProps): JSX.Element 
         <PracticeButtonLabel>{title}</PracticeButtonLabel>
       </div>
       <div className="grid grid-cols-2 gap-1">
-        <ReviewPracticeButton reviewKind={reviewKind} direction="cz_to_en" />
-        <ReviewPracticeButton reviewKind={reviewKind} direction="en_to_cz" />
+        <ReviewPracticeButton reviewKind={reviewKind} direction="source_to_target" />
+        <ReviewPracticeButton reviewKind={reviewKind} direction="target_to_source" />
       </div>
     </section>
   );
@@ -135,15 +148,16 @@ function ReviewPracticeSection({ reviewKind }: ReviewSectionProps): JSX.Element 
 
 function ReviewDirectionLabel({
   direction,
-}: Readonly<{ direction: ReviewDirection }>): JSX.Element {
-  const [sourceLanguage, targetLanguage] = getDirectionLanguages(direction);
+  targetLanguageCode,
+}: Readonly<{ direction: ReviewDirection; targetLanguageCode: string }>): JSX.Element {
+  const [sourceLanguage, targetLanguage] = getReviewDirectionLanguageCodes(direction, targetLanguageCode);
 
   return (
     <span className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center">
       <span className="overflow-hidden text-right text-ellipsis whitespace-nowrap">
         {sourceLanguage}
       </span>
-      <ChevronRightIcon className="mx-1 shrink-0" size={16} />
+      <span aria-hidden="true" className="mx-1 shrink-0">&gt;</span>
       <span className="overflow-hidden text-left text-ellipsis whitespace-nowrap">
         {targetLanguage}
       </span>
@@ -221,19 +235,15 @@ function getPracticeRoute(reviewKind: ReviewKind): string {
   return reviewKind === 'vocabulary' ? ROUTES.vocabularyPractice : ROUTES.grammarPractice;
 }
 
-function getDirectionLanguages(direction: ReviewDirection): readonly [string, string] {
-  if (direction === 'cz_to_en') return ['CZ', 'EN'];
-  return ['EN', 'CZ'];
-}
-
 function getReviewButtonAccessibleLabel(
   reviewKind: ReviewKind,
   direction: ReviewDirection,
   dueCount: number,
+  targetLanguageCode: string,
 ): string {
   const kindLabel =
     reviewKind === 'vocabulary' ? TEXTS.vocabularyReviewButton : TEXTS.grammarReviewButton;
-  const directionLabel = direction === 'cz_to_en' ? TEXTS.directionCzToEn : TEXTS.directionEnToCz;
+  const directionLabel = getReviewDirectionCodeLabel(direction, targetLanguageCode);
   return `${kindLabel}: ${directionLabel}. ${TEXTS.availableItems}: ${dueCount}`;
 }
 

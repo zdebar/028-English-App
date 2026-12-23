@@ -14,6 +14,7 @@ import config from '@/config/config';
  */
 export async function simulateUserProgress(
   userId: string,
+  languageId: number,
   dateTime: string = new Date(Date.now()).toISOString(),
 ): Promise<number> {
   assertNonEmptyString(userId, 'userId');
@@ -24,11 +25,11 @@ export async function simulateUserProgress(
     db.user_lessons,
     db.levels,
     async () => {
-      const items = await UserItem.getSimulationCandidates(userId);
+      const items = await UserItem.getSimulationCandidates(userId, languageId);
       const simulation = await UserItem.simulateData(items, dateTime);
       const startedLessonIds = [...new Set(items.map((item) => item.lesson_id))];
       const lessonIds = new Set(startedLessonIds);
-      const lessonRows = await db.user_lessons.where('user_id').equals(userId).toArray();
+      const lessonRows = await db.user_lessons.where('[user_id+language_id]').equals([userId, languageId]).toArray();
       const startedLessons = lessonRows
         .filter((lesson) =>
           lessonIds.has(lesson.id) && lesson.started_at === config.database.nullReplacementDate,

@@ -1,11 +1,13 @@
 CREATE OR REPLACE FUNCTION public.fetch_user_lessons(
   p_user_id UUID,
+  p_language_id INTEGER,
   p_last_synced_at TIMESTAMPTZ,
   p_sync_until TIMESTAMPTZ DEFAULT NULL
 )
 RETURNS TABLE (
   user_id UUID,
   lesson_id INTEGER,
+  language_id INTEGER,
   name TEXT,
   note TEXT,
   level_id INTEGER,
@@ -26,6 +28,7 @@ BEGIN
   SELECT
     p_user_id,
     lesson.id,
+    lesson.language_id,
     lesson.name,
     lesson.note,
     lesson.level_id,
@@ -42,7 +45,8 @@ BEGIN
   LEFT JOIN public.user_lessons AS user_lesson
     ON user_lesson.lesson_id = lesson.id
     AND user_lesson.user_id = p_user_id
-  WHERE GREATEST(
+  WHERE lesson.language_id = p_language_id
+    AND GREATEST(
       COALESCE(user_lesson.updated_at, public.rpc_min_timestamptz()),
       lesson.updated_at
     ) > COALESCE(p_last_synced_at, public.rpc_min_timestamptz())
@@ -56,7 +60,7 @@ BEGIN
 END;
 $$;
 
-REVOKE EXECUTE ON FUNCTION public.fetch_user_lessons(UUID, TIMESTAMPTZ, TIMESTAMPTZ)
+REVOKE EXECUTE ON FUNCTION public.fetch_user_lessons(UUID, INTEGER, TIMESTAMPTZ, TIMESTAMPTZ)
   FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.fetch_user_lessons(UUID, TIMESTAMPTZ, TIMESTAMPTZ)
+GRANT EXECUTE ON FUNCTION public.fetch_user_lessons(UUID, INTEGER, TIMESTAMPTZ, TIMESTAMPTZ)
   TO authenticated;

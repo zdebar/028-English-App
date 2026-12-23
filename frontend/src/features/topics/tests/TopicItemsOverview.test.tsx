@@ -174,7 +174,7 @@ describe('TopicItemsOverview', () => {
       {
         item_id: 10,
         czech: 'pondeli',
-        english: 'monday',
+        target_text: 'monday',
         audio: 'a.opus',
       },
     ];
@@ -192,7 +192,7 @@ describe('TopicItemsOverview', () => {
       {
         item_id: 10,
         czech: 'pondeli',
-        english: 'monday',
+        target_text: 'monday',
         audio: 'a.opus',
       },
     ];
@@ -208,7 +208,7 @@ describe('TopicItemsOverview', () => {
       {
         item_id: 10,
         czech: 'pondeli',
-        english: 'monday',
+        target_text: 'monday',
         audio: 'a.opus',
       },
     ];
@@ -224,7 +224,7 @@ describe('TopicItemsOverview', () => {
       {
         item_id: 10,
         czech: 'pondeli',
-        english: 'monday',
+        target_text: 'monday',
         audio: 'a.opus',
       },
     ];
@@ -245,7 +245,7 @@ describe('TopicItemsOverview', () => {
       {
         item_id: 11,
         czech: 'unor',
-        english: 'february',
+        target_text: 'february',
         audio: null,
       },
     ];
@@ -261,10 +261,10 @@ describe('TopicItemsOverview', () => {
       {
         item_id: 10,
         czech: 'ahoj',
-        english: 'hello',
+        target_text: 'hello',
         audio: null,
-        is_cz_to_en_enabled: true,
-        is_en_to_cz_enabled: true,
+        is_source_to_target_enabled: true,
+        is_target_to_source_enabled: true,
       },
     ];
     vi.mocked(UserItem.resetItemsByTopicId).mockResolvedValue(3);
@@ -274,16 +274,16 @@ describe('TopicItemsOverview', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset CZ to EN' }));
 
     await waitFor(() => {
-      expect(UserItem.resetItemsByTopicId).toHaveBeenCalledWith('u1', 2, 'cz_to_en');
+      expect(UserItem.resetItemsByTopicId).toHaveBeenCalledWith('u1', 2, 'source_to_target');
       expect(mocks.reportInfo).toHaveBeenCalledWith(
-        'Topic 2 cz_to_en reset completed: 3 items reset.',
+        'Topic 2 source_to_target reset completed: 3 items reset.',
       );
       expect(mocks.showToast).toHaveBeenCalledWith('Reset success', 'success');
     });
   });
 
   it('shows a reset button for each enabled topic direction', () => {
-    mocks.state.items = [{ item_id: 10, is_cz_to_en_enabled: false, is_en_to_cz_enabled: true }];
+    mocks.state.items = [{ item_id: 10, is_source_to_target_enabled: false, is_target_to_source_enabled: true }];
 
     render(<TopicItemsOverview />);
 
@@ -296,10 +296,10 @@ describe('TopicItemsOverview', () => {
       {
         item_id: 10,
         czech: 'ahoj',
-        english: 'hello',
+        target_text: 'hello',
         audio: null,
-        is_cz_to_en_enabled: true,
-        is_en_to_cz_enabled: true,
+        is_source_to_target_enabled: true,
+        is_target_to_source_enabled: true,
       },
     ];
     vi.mocked(UserItem.resetItemsByTopicId).mockRejectedValue(new Error('boom'));

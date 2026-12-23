@@ -4,7 +4,7 @@ import type { UserItemLocal } from '@/types/user-item.types';
 
 const NULL_DATE = config.database.nullReplacementDate;
 
-export function isReviewItemCandidate(item: UserItemLocal, reviewKind: ReviewKind, direction: ReviewDirection = 'cz_to_en'): boolean {
+export function isReviewItemCandidate(item: UserItemLocal, reviewKind: ReviewKind, direction: ReviewDirection = 'source_to_target'): boolean {
   return isActiveItem(item) &&
     isDirectionEnabled(item, direction) &&
     isDirectionUnmastered(item, direction) &&
@@ -17,20 +17,20 @@ function isActiveItem(item: UserItemLocal): boolean {
 }
 
 function isDirectionEnabled(item: UserItemLocal, direction: ReviewDirection): boolean {
-  if (direction === 'cz_to_en') return item.is_cz_to_en_enabled !== false;
-  return item.is_en_to_cz_enabled !== false;
+  if (direction === 'source_to_target') return item.is_source_to_target_enabled !== false;
+  return item.is_target_to_source_enabled !== false;
 }
 
 function isDirectionUnmastered(item: UserItemLocal, direction: ReviewDirection): boolean {
-  if (direction === 'cz_to_en') return item.mastered_at_cz_to_en === NULL_DATE;
-  return item.mastered_at_en_to_cz === NULL_DATE;
+  if (direction === 'source_to_target') return item.mastered_at_source_to_target === NULL_DATE;
+  return item.mastered_at_target_to_source === NULL_DATE;
 }
 
 function isProgressSchedulable(item: UserItemLocal, direction: ReviewDirection): boolean {
-  if (direction === 'cz_to_en') {
-    return item.next_at_cz_to_en !== NULL_DATE || item.progress_cz_to_en === 0;
+  if (direction === 'source_to_target') {
+    return item.next_at_source_to_target !== NULL_DATE || item.progress_source_to_target === 0;
   }
-  return item.next_at_en_to_cz !== NULL_DATE || item.progress_en_to_cz === 0;
+  return item.next_at_target_to_source !== NULL_DATE || item.progress_target_to_source === 0;
 }
 
 function matchesReviewKind(item: UserItemLocal, reviewKind: ReviewKind): boolean {
@@ -38,13 +38,13 @@ function matchesReviewKind(item: UserItemLocal, reviewKind: ReviewKind): boolean
   return item.is_vocabulary === 0;
 }
 
-export function isReviewItemDue(item: UserItemLocal, nowIso: string, direction: ReviewDirection = 'cz_to_en'): boolean {
+export function isReviewItemDue(item: UserItemLocal, nowIso: string, direction: ReviewDirection = 'source_to_target'): boolean {
   return isReviewItemReadyAt(item, nowIso, direction);
 }
 
-export function isReviewItemReadyAt(item: UserItemLocal, nowIso: string, direction: ReviewDirection = 'cz_to_en'): boolean {
-  const nextAt = direction === 'cz_to_en' ? item.next_at_cz_to_en : item.next_at_en_to_cz;
-  const progress = direction === 'cz_to_en' ? item.progress_cz_to_en : item.progress_en_to_cz;
+export function isReviewItemReadyAt(item: UserItemLocal, nowIso: string, direction: ReviewDirection = 'source_to_target'): boolean {
+  const nextAt = direction === 'source_to_target' ? item.next_at_source_to_target : item.next_at_target_to_source;
+  const progress = direction === 'source_to_target' ? item.progress_source_to_target : item.progress_target_to_source;
   if (nextAt === NULL_DATE) {
     return progress === 0;
   }
@@ -55,8 +55,8 @@ export function isReviewItemReadyAt(item: UserItemLocal, nowIso: string, directi
   );
 }
 
-export function isReviewItemFuture(item: UserItemLocal, nowIso: string, direction: ReviewDirection = 'cz_to_en'): boolean {
-  const nextAt = direction === 'cz_to_en' ? item.next_at_cz_to_en : item.next_at_en_to_cz;
+export function isReviewItemFuture(item: UserItemLocal, nowIso: string, direction: ReviewDirection = 'source_to_target'): boolean {
+  const nextAt = direction === 'source_to_target' ? item.next_at_source_to_target : item.next_at_target_to_source;
   return (
     nextAt !== NULL_DATE &&
     nextAt > nowIso &&

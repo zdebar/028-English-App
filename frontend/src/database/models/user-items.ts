@@ -8,7 +8,7 @@ import type {
   CurriculumSortPath,
 } from '@/types/user-item.types';
 import type { ReviewDirection } from '@/types/practice.types';
-import Dexie, { Entity } from 'dexie';
+import { Entity } from 'dexie';
 
 import {
   applyPracticeProgress as applyUserItemPracticeProgress,
@@ -36,26 +36,27 @@ const SIM_ITEM_PROGRESS = config.progress.simulationItemProgress;
 export default class UserItem extends Entity<AppDB> implements UserItemLocal {
   item_id!: number;
   user_id!: string;
+  language_id!: number;
   czech!: string;
   czech_description!: string | null;
-  english!: string;
+  target_text!: string;
   pronunciation!: string;
   audio!: string | null;
   is_vocabulary!: 0 | 1; // boolean represented as 0 or 1
   sort_order!: number;
   curriculum_sort_path!: CurriculumSortPath;
   note_id!: number;
-  progress_cz_to_en!: number;
+  progress_source_to_target!: number;
   started_at!: string;
   updated_at!: string;
   deleted_at!: string;
-  next_at_cz_to_en!: string;
-  mastered_at_cz_to_en!: string;
-  progress_en_to_cz!: number;
-  next_at_en_to_cz!: string;
-  mastered_at_en_to_cz!: string;
-  is_cz_to_en_enabled!: boolean;
-  is_en_to_cz_enabled!: boolean;
+  next_at_source_to_target!: string;
+  mastered_at_source_to_target!: string;
+  progress_target_to_source!: number;
+  next_at_target_to_source!: string;
+  mastered_at_target_to_source!: string;
+  is_source_to_target_enabled!: boolean;
+  is_target_to_source_enabled!: boolean;
   lesson_id!: number;
 
   // -- Practice progress persistence --
@@ -66,7 +67,7 @@ export default class UserItem extends Entity<AppDB> implements UserItemLocal {
    * Missing, deleted, or already-mastered items are silently skipped.
    * Empty arrays are ignored.
    */
-  static async savePracticeDeck(items: PracticeDeckItem[], direction: ReviewDirection = 'cz_to_en'): Promise<void> {
+  static async savePracticeDeck(items: PracticeDeckItem[], direction: ReviewDirection = 'source_to_target'): Promise<void> {
     if (items.length === 0) return;
 
     const updatedItems = await db.transaction('rw', db.user_items, async () => {
@@ -82,23 +83,23 @@ export default class UserItem extends Entity<AppDB> implements UserItemLocal {
       for (const [index, item] of items.entries()) {
         const currentItem = currentItems[index];
         if (currentItem?.deleted_at !== NULL_DATE) continue;
-        const currentMasteredAt = direction === 'cz_to_en' ? currentItem.mastered_at_cz_to_en : currentItem.mastered_at_en_to_cz;
+        const currentMasteredAt = direction === 'source_to_target' ? currentItem.mastered_at_source_to_target : currentItem.mastered_at_target_to_source;
         if (currentMasteredAt !== NULL_DATE) continue;
 
-        const changes = direction === 'cz_to_en'
+        const changes = direction === 'source_to_target'
           ? {
-              progress_cz_to_en: item.progress_cz_to_en,
+              progress_source_to_target: item.progress_source_to_target,
               started_at: item.started_at,
               updated_at: item.updated_at,
-              next_at_cz_to_en: item.next_at_cz_to_en,
-              mastered_at_cz_to_en: item.mastered_at_cz_to_en,
+              next_at_source_to_target: item.next_at_source_to_target,
+              mastered_at_source_to_target: item.mastered_at_source_to_target,
             }
           : {
-              progress_en_to_cz: item.progress_en_to_cz,
+              progress_target_to_source: item.progress_target_to_source,
               started_at: item.started_at,
               updated_at: item.updated_at,
-              next_at_en_to_cz: item.next_at_en_to_cz,
-              mastered_at_en_to_cz: item.mastered_at_en_to_cz,
+              next_at_target_to_source: item.next_at_target_to_source,
+              mastered_at_target_to_source: item.mastered_at_target_to_source,
             };
         updates.push({
           key: [item.user_id, item.item_id],
@@ -140,7 +141,7 @@ export default class UserItem extends Entity<AppDB> implements UserItemLocal {
     userId: string,
     itemId: number,
     dateTime: string = new Date().toISOString(),
-    direction: ReviewDirection = 'cz_to_en',
+    direction: ReviewDirection = 'source_to_target',
   ): Promise<number> {
     const item = await db.user_items.where('[user_id+item_id]').equals([userId, itemId]).first();
     if (!item) {
@@ -161,7 +162,7 @@ export default class UserItem extends Entity<AppDB> implements UserItemLocal {
   static async resetItemsByGrammarGroupId(
     userId: string,
     grammarGroupId: number,
-    direction: ReviewDirection = 'cz_to_en',
+    direction: ReviewDirection = 'source_to_target',
     dateTime: string = new Date().toISOString(),
   ): Promise<number> {
     const groupIds = await getGroupAndDescendantIds(grammarGroupId);
@@ -188,7 +189,7 @@ export default class UserItem extends Entity<AppDB> implements UserItemLocal {
   static async resetItemsByTopicId(
     userId: string,
     topicId: number,
-    direction: ReviewDirection = 'cz_to_en',
+    direction: ReviewDirection = 'source_to_target',
     dateTime: string = new Date().toISOString(),
   ): Promise<number> {
     const memberships = await db.group_items.where('group_id').equals(topicId).toArray();
@@ -235,15 +236,12 @@ export default class UserItem extends Entity<AppDB> implements UserItemLocal {
   // -- Simulation fixture --
 
   /** Returns vocabulary rows from the first configured lessons in curriculum order. */
-  static async getSimulationCandidates(userId: string): Promise<UserItemLocal[]> {
+  static async getSimulationCandidates(userId: string, languageId: number): Promise<UserItemLocal[]> {
     assertNonEmptyString(userId, 'userId');
 
     const [items, lessons, levels] = await Promise.all([
-      db.user_items
-        .where('[user_id+item_id]')
-        .between([userId, Dexie.minKey], [userId, Dexie.maxKey])
-        .toArray(),
-      db.user_lessons.where('user_id').equals(userId).toArray(),
+      db.user_items.where('[user_id+language_id]').equals([userId, languageId]).toArray(),
+      db.user_lessons.where('[user_id+language_id]').equals([userId, languageId]).toArray(),
       db.levels.toArray(),
     ]);
     const availableItems = items.filter(
@@ -283,11 +281,11 @@ export default class UserItem extends Entity<AppDB> implements UserItemLocal {
     const simulatedItems = items.map((item) => {
       return {
         ...item,
-        progress_cz_to_en: SIM_ITEM_PROGRESS,
+        progress_source_to_target: SIM_ITEM_PROGRESS,
         started_at: dateTime,
         updated_at: dateTime,
-        next_at_cz_to_en: dateTime,
-        mastered_at_cz_to_en: NULL_DATE,
+        next_at_source_to_target: dateTime,
+        mastered_at_source_to_target: NULL_DATE,
       };
     });
 
@@ -298,8 +296,8 @@ export default class UserItem extends Entity<AppDB> implements UserItemLocal {
   // -- Remote sync and practice mutations --
 
   /** Pushes local progress and merges remote item updates. */
-  static syncFromRemote(userId: string): Promise<AppDataSyncResult> {
-    return syncUserItemsFromRemote(userId);
+  static syncFromRemote(userId: string, languageId: number): Promise<AppDataSyncResult> {
+    return syncUserItemsFromRemote(userId, languageId);
   }
 
   /** Applies one CZ-to-EN practice outcome. */
@@ -319,12 +317,12 @@ export default class UserItem extends Entity<AppDB> implements UserItemLocal {
   static async saveInitialTrainingProgress(item: UserItemLocal): Promise<void> {
     await db.transaction('rw', db.user_items, async () => {
       const updatedCount = await db.user_items.update([item.user_id, item.item_id], {
-        progress_cz_to_en: item.progress_cz_to_en,
-        next_at_cz_to_en: item.next_at_cz_to_en,
-        mastered_at_cz_to_en: item.mastered_at_cz_to_en,
-        progress_en_to_cz: item.progress_en_to_cz,
-        next_at_en_to_cz: item.next_at_en_to_cz,
-        mastered_at_en_to_cz: item.mastered_at_en_to_cz,
+        progress_source_to_target: item.progress_source_to_target,
+        next_at_source_to_target: item.next_at_source_to_target,
+        mastered_at_source_to_target: item.mastered_at_source_to_target,
+        progress_target_to_source: item.progress_target_to_source,
+        next_at_target_to_source: item.next_at_target_to_source,
+        mastered_at_target_to_source: item.mastered_at_target_to_source,
         started_at: item.started_at,
         updated_at: item.updated_at,
       });
@@ -356,7 +354,7 @@ async function getGroupAndDescendantIds(groupId: number): Promise<number[]> {
   return [...visited];
 }
 
-async function resetItems(items: UserItemLocal[], dateTime: string, direction: ReviewDirection = 'cz_to_en'): Promise<number> {
+async function resetItems(items: UserItemLocal[], dateTime: string, direction: ReviewDirection = 'source_to_target'): Promise<number> {
   if (items.length === 0) return 0;
 
   const updatedItems = await db.transaction('rw', db.user_items, async () => {
@@ -383,17 +381,17 @@ function publishUserItemUpdates(items: readonly UserItemLocal[]): void {
 export function resetUserItem(
   item: UserItemLocal,
   dateTime: string = new Date().toISOString(),
-  direction: ReviewDirection = 'cz_to_en',
+  direction: ReviewDirection = 'source_to_target',
 ): void {
-  if (direction === 'en_to_cz') {
-    item.next_at_en_to_cz = dateTime;
-    item.mastered_at_en_to_cz = NULL_DATE;
+  if (direction === 'target_to_source') {
+    item.next_at_target_to_source = dateTime;
+    item.mastered_at_target_to_source = NULL_DATE;
     item.updated_at = dateTime;
-    item.progress_en_to_cz = 0;
+    item.progress_target_to_source = 0;
     return;
   }
-  item.next_at_cz_to_en = dateTime;
-  item.mastered_at_cz_to_en = NULL_DATE;
+  item.next_at_source_to_target = dateTime;
+  item.mastered_at_source_to_target = NULL_DATE;
   item.updated_at = dateTime;
-  item.progress_cz_to_en = 0;
+  item.progress_source_to_target = 0;
 }

@@ -5,7 +5,7 @@ vi.mock('@/locales/cs', () => ({
   TEXTS: {
     translationDirection: 'Translation direction',
     vocabularyCzechOption: 'Czech',
-    vocabularyEnglishOption: 'English',
+    vocabularyTargetLanguageOption: 'Target language',
   },
 }));
 
@@ -18,6 +18,6 @@ describe('DirectionToggle', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Translation direction: Czech' }));
 
-    expect(onChange).toHaveBeenCalledWith('english');
+    expect(onChange).toHaveBeenCalledWith('target_text');
   });
 });

@@ -28,7 +28,7 @@ type VocabularyListProps = Readonly<{
  *
  * @param filteredWords - Array of vocabulary items to display.
  * @param visibleCount - Number of items currently visible.
- * @param displayField - Field to display ('czech' or 'english').
+ * @param displayField - Field to display ('czech' or 'target_text').
  * @param searchTerm - Current search input value.
  * @param setSearchTerm - Function to update the search term.
  * @param setDisplayField - Function to change the displayed field.
