@@ -51,9 +51,14 @@ def read_vocab_csv(
     columns: List[str] = [
         "id", "czech", "english", "pronunciation", "audio", "sort_order", "note_id", "grammar_id"
     ],
+    column_aliases: dict[str, str] | None = None,
 ) -> pd.DataFrame:
     """Read a vocabulary CSV, add missing requested columns, and normalize configured int columns."""
     df = pd.read_csv(file_path, skipinitialspace=True)
+
+    for requested_column, fallback_column in (column_aliases or {}).items():
+        if requested_column not in df.columns and fallback_column in df.columns:
+            df[requested_column] = df[fallback_column]
 
     # Keep id only when present in source data; do not create it automatically.
     effective_columns = [col for col in columns if col != "id" or col in df.columns]

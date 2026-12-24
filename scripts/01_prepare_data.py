@@ -1,3 +1,4 @@
+import argparse
 import asyncio
 import os
 import re
@@ -8,6 +9,7 @@ import pandas as pd
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+from scripts.utils.languages import SUPPORTED_LANGUAGE_CODES, get_language_config
 from scripts.utils.preparation import fill_is_vocabulary, read_vocab_csv, redo_sort_order
 from scripts.utils.pronunciation import fill_pronunciation_espeak_ng
 
@@ -16,7 +18,7 @@ INPUT_COLUMNS = [
     "id",
     "czech",
     "czech_description",
-    "english",
+    "target_text",
     "pronunciation",
     "audio",
     "sort_order",
@@ -24,37 +26,51 @@ INPUT_COLUMNS = [
     "is_vocabulary",
 ]
 TIMESTAMPED_FILE_PATTERN = re.compile(r"_\d{8}(?:T\d{6}Z)?$")
-PRONUNCIATION_LANGUAGE = "en-us"
 
 
-async def prepare_csv(file_path: str, output_file: str) -> None:
-    """Normalize a source CSV and add American English IPA pronunciations."""
-    df = read_vocab_csv(file_path, columns=INPUT_COLUMNS)
+async def prepare_csv(
+    file_path: str,
+    output_file: str,
+    language_code: str = "en",
+) -> None:
+    """Normalize a source CSV and add IPA pronunciations for its target language."""
+    language = get_language_config(language_code)
+    df = read_vocab_csv(
+        file_path,
+        columns=INPUT_COLUMNS,
+        column_aliases={"target_text": "english"},
+    )
     if df is None:
         print(f"Error: DataFrame is None after reading CSV: {file_path}")
         return
 
     df = fill_is_vocabulary(df)
     df["lesson_id"] = get_lesson_id(file_path)
-    df = await fill_pronunciation_espeak_ng(df, lang=PRONUNCIATION_LANGUAGE)
+    df = await fill_pronunciation_espeak_ng(
+        df,
+        lang=language.pronunciation_language,
+        text_column="target_text",
+    )
     df = redo_sort_order(df, file_path)
     normalize_integer_columns(df)
     df.to_csv(output_file, index=False)
     print(f"Prepared data and saved: {output_file}")
 
 
-async def prepare_data_in_folder(data_dir: str) -> None:
+async def prepare_data_in_folder(data_dir: str, language_code: str = "en") -> None:
     """Prepare each source CSV, writing a timestamped IPA-ready copy."""
     input_files = get_source_csv_files(data_dir)
     if not input_files:
         print(f"No source CSV files found in: {data_dir}")
         return
 
-    output_suffix = datetime.now(timezone.utc).strftime("_%Y%m%dT%H%M%SZ")
+    output_suffix = datetime.now(timezone.utc).strftime(
+        f"_{language_code}_%Y%m%dT%H%M%SZ"
+    )
     for file_path in input_files:
         base_name, extension = os.path.splitext(os.path.basename(file_path))
         output_file = os.path.join(data_dir, f"{base_name}{output_suffix}{extension}")
-        await prepare_csv(file_path, output_file)
+        await prepare_csv(file_path, output_file, language_code=language_code)
 
 
 def get_lesson_id(file_name: str) -> int:
@@ -89,9 +105,22 @@ def normalize_integer_columns(df: pd.DataFrame) -> None:
 
 
 def main() -> None:
-    data_dir = os.path.join(os.path.dirname(__file__), "data", "prepare")
-    os.makedirs(data_dir, exist_ok=True)
-    asyncio.run(prepare_data_in_folder(data_dir))
+    parser = argparse.ArgumentParser(description="Prepare vocabulary CSV files.")
+    parser.add_argument(
+        "--language",
+        choices=SUPPORTED_LANGUAGE_CODES,
+        default="en",
+    )
+    parser.add_argument(
+        "--data-dir",
+        default=os.path.join(os.path.dirname(__file__), "data", "prepare"),
+    )
+    args = parser.parse_args()
+    get_language_config(args.language)
+    os.makedirs(args.data_dir, exist_ok=True)
+    asyncio.run(
+        prepare_data_in_folder(args.data_dir, language_code=args.language)
+    )
 
 
 if __name__ == "__main__":

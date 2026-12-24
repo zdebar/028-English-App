@@ -1,17 +1,19 @@
 import pandas as pd
 import asyncio
 
-async def fill_pronunciation_espeak_ng(df, lang="en-us"):
+async def fill_pronunciation_espeak_ng(df, lang="en-us", text_column="english"):
     async def get_pron(word):
         try:
-            if word:
-                return await get_ipa_pronunciation(word.replace(",", ""), lang)
-            else:
+            if pd.isna(word):
                 return ""
+            word_text = str(word).strip()
+            if not word_text:
+                return ""
+            return await get_ipa_pronunciation(word_text.replace(",", ""), lang)
         except Exception as e:
             print(f"Error getting IPA pronunciation for '{word}': {e}")
             return ""
-    pronunciations = await asyncio.gather(*(get_pron(word) for word in df["english"]))
+    pronunciations = await asyncio.gather(*(get_pron(word) for word in df[text_column]))
     df["pronunciation"] = pronunciations
     return df
 

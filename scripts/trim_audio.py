@@ -28,7 +28,9 @@ def trim_audio_folder() -> None:
         return
 
     files = sorted(
-        path for path in AUDIO_FOLDER.iterdir() if path.is_file() and path.suffix.lower() in AUDIO_EXTENSIONS
+        path
+        for path in AUDIO_FOLDER.rglob("*")
+        if path.is_file() and path.suffix.lower() in AUDIO_EXTENSIONS
     )
     if not files:
         print(f"No audio files found in: {AUDIO_FOLDER}")
@@ -47,7 +49,9 @@ def trim_audio_folder() -> None:
                 min_silence_ms=MIN_SILENCE_MS,
                 keep_silence_ms=KEEP_SILENCE_MS,
             )
-            output_path = TRIMMED_AUDIO_FOLDER / path.name
+            relative_path = path.relative_to(AUDIO_FOLDER)
+            output_path = TRIMMED_AUDIO_FOLDER / relative_path
+            output_path.parent.mkdir(parents=True, exist_ok=True)
             output_path.write_bytes(trimmed)
             print(f"Trimmed: {path.name} -> {output_path}")
         except OSError as error:

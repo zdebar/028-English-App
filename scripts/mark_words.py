@@ -17,6 +17,8 @@ def has_czech_column(df: pd.DataFrame) -> bool:
 
 
 def require_english_column(df: pd.DataFrame, csv_path: Path, kind: str) -> None:
+	if "english" not in df.columns and "target_text" in df.columns:
+		df.rename(columns={"target_text": "english"}, inplace=True)
 	if "english" not in df.columns:
 		raise ValueError(f"Missing column 'english' in {kind} file: {csv_path}")
 

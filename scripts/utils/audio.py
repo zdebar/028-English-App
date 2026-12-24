@@ -79,13 +79,14 @@ async def generate_audio_with_google_cloud(
     suffix: str = "",
     language_code: str = "en-US",
     voice_name: str | None = None,
+    text_column: str = "english",
 ) -> pd.DataFrame:
     if texttospeech is None:
         raise ImportError("Missing dependency: google-cloud-texttospeech. Install with 'pip install google-cloud-texttospeech'.")
 
     client = texttospeech.TextToSpeechClient()
     audio_tasks: list[Awaitable[None]] = []
-    audio_names: list[str] = []
+    audio_names = [""] * len(df)
 
     # Better defaults for language learning: clear female voice with slower pace.
     if voice_name is None:
@@ -124,16 +125,18 @@ async def generate_audio_with_google_cloud(
 
     os.makedirs(audio_folder, exist_ok=True)
 
-    # Process audio files from english column
-
-    for english in df["english"]:
-        cleaned_word = clean_filename(str(english))
+    # Process audio files from the selected target-text column.
+    for position, text_value in enumerate(df[text_column]):
+        if pd.isna(text_value):
+            continue
+        target_text = str(text_value).strip()
+        cleaned_word = clean_filename(target_text)
         if not cleaned_word:
             continue
 
         audio_name = f"{cleaned_word}{suffix}"
         extension_word = add_extension(audio_name)
-        audio_names.append(extension_word)
+        audio_names[position] = extension_word
 
         audio_path = os.path.join(audio_folder, extension_word)
         if os.path.exists(audio_path):
@@ -141,7 +144,7 @@ async def generate_audio_with_google_cloud(
             continue
 
         try:
-            synthesis_input = texttospeech.SynthesisInput(text=str(english))
+            synthesis_input = texttospeech.SynthesisInput(text=target_text)
 
             voice = texttospeech.VoiceSelectionParams(
                 language_code=language_code,
@@ -164,7 +167,7 @@ async def generate_audio_with_google_cloud(
             audio_tasks.append(asyncio.to_thread(save_audio, response.audio_content, audio_path))
             print(f"Queued audio generation with Google Cloud: {extension_word}")
         except Exception as e:
-            print(f"Error generating audio for word '{english}': {e}")
+            print(f"Error generating audio for word '{target_text}': {e}")
 
     await asyncio.gather(*audio_tasks)
     df["audio"] = audio_names
@@ -178,6 +181,7 @@ async def generate_audio_with_google_cloud_from_ipa(
     language_code: str = "en-US",
     overwrite_existing: bool = False,
     voice_name: str | None = None,
+    text_column: str = "english",
 ) -> pd.DataFrame:
     if texttospeech is None:
         raise ImportError("Missing dependency: google-cloud-texttospeech. Install with 'pip install google-cloud-texttospeech'.")
@@ -194,11 +198,11 @@ async def generate_audio_with_google_cloud_from_ipa(
     audio_names = [""] * len(df)
 
     for position, (_, row) in enumerate(df.iterrows()):
-        english, ipa_pronunciation = _get_ipa_values(row)
-        extension_word = _get_audio_filename(english, suffix)
+        target_text, ipa_pronunciation = _get_ipa_values(row, text_column=text_column)
+        extension_word = _get_audio_filename(target_text, suffix)
         if not extension_word or not ipa_pronunciation:
-            if english and not ipa_pronunciation:
-                print(f"Skipping (missing IPA pronunciation): {english}")
+            if target_text and not ipa_pronunciation:
+                print(f"Skipping (missing IPA pronunciation): {target_text}")
             continue
 
         audio_names[position] = extension_word
@@ -209,7 +213,7 @@ async def generate_audio_with_google_cloud_from_ipa(
 
         audio_task = _create_ipa_audio_task(
             client,
-            english,
+            target_text,
             ipa_pronunciation,
             audio_path,
             extension_word,
@@ -251,14 +255,14 @@ def _get_audio_filename(english: str, suffix: str) -> str:
     return f"{cleaned_word}{suffix}.opus"
 
 
-def _get_ipa_values(row) -> tuple[str, str]:
-    english_value = row.get("english", "")
-    english = "" if pd.isna(english_value) else str(english_value).strip()
+def _get_ipa_values(row, text_column: str = "english") -> tuple[str, str]:
+    target_text_value = row.get(text_column, "")
+    target_text = "" if pd.isna(target_text_value) else str(target_text_value).strip()
     pronunciation_value = row.get("pronunciation", "")
     ipa_pronunciation = "" if pd.isna(pronunciation_value) else str(pronunciation_value).strip()
     if ipa_pronunciation.startswith("/") and ipa_pronunciation.endswith("/"):
         ipa_pronunciation = ipa_pronunciation[1:-1].strip()
-    return english, ipa_pronunciation
+    return target_text, ipa_pronunciation
 
 
 def _create_ipa_audio_task(
